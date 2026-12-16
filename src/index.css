@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --color-canvas: #EBECEF;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F5F6F8;
+  --color-obsidian: #070708;
+  --color-accent: #FF5400;
+  --color-accent-hover: #E04A00;
+  --color-court-blue: #1C88BA;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #EBECEF;
+    color: #0B0C0E;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lenis smooth scroll recommended base rules */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-item,
+  .reveal-stagger {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Granger",
+  "description": "A new species of sportainment — precision athletic coaching, activity tracking, and community sports events.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
