@@ -2,10 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { Menu, X } from 'lucide-react';
 import { MEDIA_ASSETS } from '../utils/grangerData';
+import { navigateToSection, requestBooking } from '../utils/siteEvents';
 
 interface HeroSectionProps {
-  onNavigate: (sectionId: string) => void;
-  onOpenBooking: (contextLabel: string) => void;
+  onNavigate?: (sectionId: string) => void;
+  onOpenBooking?: (contextLabel: string) => void;
 }
 
 export function HeroSection({ onNavigate, onOpenBooking }: HeroSectionProps) {
@@ -182,8 +183,14 @@ export function HeroSection({ onNavigate, onOpenBooking }: HeroSectionProps) {
 
   const handleNavClick = (sectionId: string) => {
     setMobileMenuOpen(false);
-    onNavigate(sectionId);
+    if (onNavigate) {
+      onNavigate(sectionId);
+    } else {
+      navigateToSection(sectionId);
+    }
   };
+
+  const openBooking = onOpenBooking ?? requestBooking;
 
   return (
     <section
@@ -195,6 +202,9 @@ export function HeroSection({ onNavigate, onOpenBooking }: HeroSectionProps) {
         ref={heroBgRef}
         src={MEDIA_ASSETS.heroCourt}
         alt="Ribbed orange basketball resting on a vivid blue outdoor court with yellow line"
+        loading="eager"
+        fetchPriority="high"
+        decoding="async"
         referrerPolicy="no-referrer"
         className="absolute inset-0 w-full h-full object-cover object-center -scale-x-[1.02] scale-y-[1.02]"
       />
@@ -271,7 +281,7 @@ export function HeroSection({ onNavigate, onOpenBooking }: HeroSectionProps) {
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
-              onClick={() => onOpenBooking('Get in Touch')}
+              onClick={() => openBooking('Get in Touch')}
               className="px-5 py-2.5 rounded-full bg-[#FF5400] text-white text-xs font-semibold tracking-tight hover:bg-[#E04A00] transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               Get in Touch

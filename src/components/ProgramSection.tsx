@@ -2,23 +2,22 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowLeft, ArrowRight, Globe, MapPin, Radio } from 'lucide-react';
-import {
-  ProgramCategory,
-  UPCOMING_PROGRAMS,
-} from '../utils/grangerData';
+import { UPCOMING_PROGRAMS, type ProgramCategory } from '../utils/grangerData';
 import {
   cycleIndex,
   filterProgramsByCategory,
   formatTwoDigitIndex,
 } from '../utils/grangerState';
+import { requestBooking } from '../utils/siteEvents';
 
 gsap.registerPlugin(ScrollTrigger);
 
 interface ProgramSectionProps {
-  onOpenBooking: (contextLabel: string) => void;
+  onOpenBooking?: (contextLabel: string) => void;
 }
 
 export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
+  const openBooking = onOpenBooking ?? requestBooking;
   const [activeCategory, setActiveCategory] = useState<ProgramCategory | 'all'>('all');
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [transitionEpoch, setTransitionEpoch] = useState<number>(0);
@@ -304,6 +303,8 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
             <img
               src={currentProgram.image}
               alt={currentProgram.partnerTitle}
+              loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover will-change-transform"
             />
@@ -379,7 +380,7 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
             </span>
             <button
               type="button"
-              onClick={() => onOpenBooking(currentProgram.partnerTitle)}
+              onClick={() => openBooking(currentProgram.partnerTitle)}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-white/25 text-xs font-medium text-white hover:bg-white hover:text-[#09090B] transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <Globe className="w-3 h-3" aria-hidden="true" />
@@ -396,6 +397,8 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
             ref={venueImgRef}
             src={currentProgram.image}
             alt={`${currentProgram.partnerTitle} venue`}
+            loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             className="absolute inset-0 w-full h-full object-cover will-change-transform"
           />

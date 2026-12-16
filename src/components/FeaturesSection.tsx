@@ -13,9 +13,10 @@ import {
 } from '../utils/grangerData';
 import { buildSparklinePath, resolveActivityDisplay } from '../utils/grangerState';
 import { useSectionAppear } from '../utils/useSectionAppear';
+import { requestBooking } from '../utils/siteEvents';
 
 interface FeaturesSectionProps {
-  onOpenBooking: (contextLabel: string) => void;
+  onOpenBooking?: (contextLabel: string) => void;
 }
 
 const PILLAR_ICONS = [Dumbbell, Shirt, Award];
@@ -29,6 +30,7 @@ interface PendingSwitchState {
 }
 
 export function FeaturesSection({ onOpenBooking }: FeaturesSectionProps) {
+  const openBooking = onOpenBooking ?? requestBooking;
   const [activeChannelId, setActiveChannelId] = useState<'walking' | 'running' | 'workout'>('walking');
   const [activePillarId, setActivePillarId] = useState<string>(FEATURE_PILLARS[0].id);
   const [isPillarPaused, setIsPillarPaused] = useState(false);
@@ -374,6 +376,8 @@ export function FeaturesSection({ onOpenBooking }: FeaturesSectionProps) {
             ref={hoopImgRef}
             src={MEDIA_ASSETS.hoopSky}
             alt="Orange basketball hoop rim against bright blue sky"
+            loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             className="absolute inset-0 w-full h-full object-cover will-change-transform"
           />
@@ -525,6 +529,8 @@ export function FeaturesSection({ onOpenBooking }: FeaturesSectionProps) {
                 <img
                   src={MEDIA_ASSETS.heroCourt}
                   alt="Basketball on court"
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover will-change-transform"
                 />
@@ -577,7 +583,7 @@ export function FeaturesSection({ onOpenBooking }: FeaturesSectionProps) {
               <div className="flex items-center gap-4">
                 <button
                   type="button"
-                  onClick={() => onOpenBooking('Activity Tracking Early Access')}
+                  onClick={() => openBooking('Activity Tracking Early Access')}
                   aria-label="Explore More activity tracking"
                   className="w-16 h-16 rounded-full bg-[#FF5400] text-white flex items-center justify-center hover:bg-[#E04A00] hover:scale-105 transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B0C0E]"
                 >
@@ -595,6 +601,8 @@ export function FeaturesSection({ onOpenBooking }: FeaturesSectionProps) {
                   ref={racketImgRef}
                   src={MEDIA_ASSETS.racketSky}
                   alt="Tennis racket strings against clear sky"
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="absolute inset-0 w-full h-full object-cover will-change-transform"
                 />
@@ -615,7 +623,7 @@ export function FeaturesSection({ onOpenBooking }: FeaturesSectionProps) {
                   </div>
                   <button
                     type="button"
-                    onClick={() => onOpenBooking('Season 2026 Waitlist')}
+                    onClick={() => openBooking('Season 2026 Waitlist')}
                     className="px-3.5 py-1.5 rounded-full bg-white text-[#0B0C0E] text-xs font-semibold hover:bg-[#FF5400] hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
                     View More

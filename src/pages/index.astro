@@ -1,0 +1,31 @@
+---
+import { BenefitSection } from '../components/BenefitSection';
+import { BookingModalIsland } from '../components/BookingModalIsland';
+import { CurrentEventsSection } from '../components/CurrentEventsSection';
+import { FeaturesSection } from '../components/FeaturesSection';
+import { FooterSection } from '../components/FooterSection';
+import { HeroSection } from '../components/HeroSection';
+import { ProgramSection } from '../components/ProgramSection';
+import { TestimonialsSection } from '../components/TestimonialsSection';
+import SiteLayout from '../layouts/SiteLayout.astro';
+---
+
+<SiteLayout>
+  <main class="w-full">
+    <HeroSection client:load />
+
+    <div
+      class="max-w-[1408px] mx-auto px-4 sm:px-8 lg:px-12 space-y-16 sm:space-y-20 lg:space-y-24 py-16 sm:py-20 lg:py-24"
+    >
+      <ProgramSection client:visible />
+      <FeaturesSection client:visible />
+      <CurrentEventsSection client:visible />
+      <TestimonialsSection client:visible />
+      <BenefitSection client:visible />
+    </div>
+
+    <FooterSection client:visible />
+  </main>
+
+  <BookingModalIsland client:load />
+</SiteLayout>

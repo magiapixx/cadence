@@ -1,10 +1,10 @@
 export const MEDIA_ASSETS = {
-  heroCourt: '/src/assets/images/hero_basketball_court_1797380397572.jpg',
-  clayCourt: '/src/assets/images/benefit_tennis_clay_1797380398768.jpg',
-  greenCourt: '/src/assets/images/program_tennis_green_1797380399186.jpg',
-  hoopSky: '/src/assets/images/features_basketball_hoop_1797380399197.jpg',
-  racketSky: '/src/assets/images/testimonial_tennis_sky_1797380400868.jpg',
-  eventAthletics: '/src/assets/images/event_popup_athletics_1797380401036.jpg',
+  heroCourt: '/images/hero_basketball_court_1797380397572.webp',
+  clayCourt: '/images/benefit_tennis_clay_1797380398768.webp',
+  greenCourt: '/images/program_tennis_green_1797380399186.webp',
+  hoopSky: '/images/features_basketball_hoop_1797380399197.webp',
+  racketSky: '/images/testimonial_tennis_sky_1797380400868.webp',
+  eventAthletics: '/images/event_popup_athletics_1797380401036.webp',
 } as const;
 
 export interface BenefitTopic {

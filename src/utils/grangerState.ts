@@ -1,4 +1,4 @@
-import { ProgramCategory, ProgramItem } from './grangerData';
+import type { ProgramCategory, ProgramItem } from './grangerData';
 
 export function cycleIndex(current: number, delta: number, total: number): number {
   if (total <= 0) {

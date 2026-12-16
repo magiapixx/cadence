@@ -3,17 +3,29 @@ import gsap from 'gsap';
 import { ArrowUpRight } from 'lucide-react';
 import {
   CURRENT_EVENTS,
-  CurrentEventItem,
   MEDIA_ASSETS,
 } from '../utils/grangerData';
+import { requestBooking } from '../utils/siteEvents';
+import type { CurrentEventItem } from '../utils/grangerData';
 
 interface CurrentEventsSectionProps {
-  onSelectEvent: (event: CurrentEventItem) => void;
+  onSelectEvent?: (event: CurrentEventItem) => void;
 }
 
 export function CurrentEventsSection({
   onSelectEvent,
 }: CurrentEventsSectionProps) {
+  const selectEvent = (event: CurrentEventItem) => {
+    if (onSelectEvent) {
+      onSelectEvent(event);
+      return;
+    }
+
+    requestBooking(
+      event.title,
+      `${event.date} · ${event.location} · ${event.spotsLeft} spots remaining`
+    );
+  };
   const listContainerRef = useRef<HTMLDivElement | null>(null);
   const popupRef = useRef<HTMLDivElement | null>(null);
   const popupImageRef = useRef<HTMLImageElement | null>(null);
@@ -174,6 +186,8 @@ export function CurrentEventsSection({
             <img
               src={MEDIA_ASSETS.heroCourt}
               alt="Basketball on court"
+              loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover will-change-transform"
             />
@@ -183,6 +197,8 @@ export function CurrentEventsSection({
             <img
               src={MEDIA_ASSETS.greenCourt}
               alt="Emerald tennis court"
+              loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover will-change-transform"
             />
@@ -210,6 +226,8 @@ export function CurrentEventsSection({
             ref={popupImageRef}
             src={activeEvent.image}
             alt={activeEvent.imageAlt}
+            loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover"
           />
@@ -234,7 +252,7 @@ export function CurrentEventsSection({
                   onMouseEnter={(e) => showPopup(event, e.clientX, e.clientY)}
                   onFocus={() => showPopup(event)}
                   onBlur={hidePopup}
-                  onClick={() => onSelectEvent(event)}
+                  onClick={() => selectEvent(event)}
                   className={`group relative w-full text-left px-6 sm:px-8 py-6 sm:py-7 rounded-2xl flex items-center justify-between gap-6 transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5400] ${
                     isHovered ? 'bg-[#FF5400] text-white' : 'bg-transparent text-white/90 hover:bg-[#FF5400]'
                   }`}

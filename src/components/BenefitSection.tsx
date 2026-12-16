@@ -6,12 +6,14 @@ import {
   MEDIA_ASSETS,
 } from '../utils/grangerData';
 import { useSectionAppear } from '../utils/useSectionAppear';
+import { requestBooking } from '../utils/siteEvents';
 
 interface BenefitSectionProps {
-  onOpenBooking: (contextLabel: string) => void;
+  onOpenBooking?: (contextLabel: string) => void;
 }
 
 export function BenefitSection({ onOpenBooking }: BenefitSectionProps) {
+  const openBooking = onOpenBooking ?? requestBooking;
   const [selectedTopicId, setSelectedTopicId] = useState<string>(BENEFIT_TOPICS[0].id);
   const [openAccordionId, setOpenAccordionId] = useState<string>(BENEFIT_ACCORDION[0].id);
 
@@ -48,6 +50,8 @@ export function BenefitSection({ onOpenBooking }: BenefitSectionProps) {
                 <img
                   src={MEDIA_ASSETS.greenCourt}
                   alt="Tennis balls on green court"
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover will-change-transform"
                 />
@@ -141,7 +145,7 @@ export function BenefitSection({ onOpenBooking }: BenefitSectionProps) {
                 </h3>
                 <button
                   type="button"
-                  onClick={() => onOpenBooking('Visionary Precision Play Membership')}
+                  onClick={() => openBooking('Visionary Precision Play Membership')}
                   className="inline-flex items-center justify-between gap-5 pl-6 pr-2.5 py-2.5 rounded-full bg-[#FF5400] text-white text-sm font-semibold hover:bg-[#E04A00] transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B0C0E]"
                 >
                   <span className="whitespace-nowrap">Join Now</span>
@@ -157,6 +161,8 @@ export function BenefitSection({ onOpenBooking }: BenefitSectionProps) {
                 ref={clayCourtImgRef}
                 src={MEDIA_ASSETS.clayCourt}
                 alt="Neon tennis balls near white baseline on terracotta clay court"
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover will-change-transform"
               />

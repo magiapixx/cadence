@@ -1,10 +1,11 @@
 {
+  "extends": "astro/tsconfigs/base",
   "compilerOptions": {
     "target": "ES2022",
     "experimentalDecorators": true,
     "useDefineForClassFields": false,
     "module": "ESNext",
-    "types": ["vite/client"],
+    "types": ["astro/client", "vite/client"],
     "lib": [
       "ES2022",
       "DOM",
@@ -24,5 +25,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": ["dist"]
+  "exclude": ["dist", "node_modules"]
 }

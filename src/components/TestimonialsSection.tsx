@@ -8,9 +8,10 @@ import {
 } from '../utils/grangerData';
 import { cycleIndex, formatCounterRatio } from '../utils/grangerState';
 import { useSectionAppear } from '../utils/useSectionAppear';
+import { requestBooking } from '../utils/siteEvents';
 
 interface TestimonialsSectionProps {
-  onOpenBooking: (contextLabel: string) => void;
+  onOpenBooking?: (contextLabel: string) => void;
 }
 
 const RADIUS = 21;
@@ -18,6 +19,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const AUTO_PLAY_DURATION = 4.2;
 
 export function TestimonialsSection({ onOpenBooking }: TestimonialsSectionProps) {
+  const openBooking = onOpenBooking ?? requestBooking;
   const [activeIndex, setActiveIndex] = useState(0);
   const [epoch, setEpoch] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -213,6 +215,8 @@ export function TestimonialsSection({ onOpenBooking }: TestimonialsSectionProps)
             <img
               src={MEDIA_ASSETS.greenCourt}
               alt="Tennis court"
+              loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover will-change-transform"
             />
@@ -236,6 +240,8 @@ export function TestimonialsSection({ onOpenBooking }: TestimonialsSectionProps)
             ref={racketImgRef}
             src={MEDIA_ASSETS.racketSky}
             alt="Tennis racket framing tennis balls against blue sky"
+            loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             className="absolute inset-0 w-full h-full object-cover will-change-transform"
           />
@@ -274,7 +280,7 @@ export function TestimonialsSection({ onOpenBooking }: TestimonialsSectionProps)
             </span>
             <button
               type="button"
-              onClick={() => onOpenBooking('Single Session ($99)')}
+              onClick={() => openBooking('Single Session ($99)')}
               aria-label="Book Single Session"
               className="w-12 h-12 rounded-full bg-white text-[#0B0C0E] flex items-center justify-center hover:bg-[#FF5400] hover:text-white transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >

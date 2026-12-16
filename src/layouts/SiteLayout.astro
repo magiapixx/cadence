@@ -1,0 +1,59 @@
+---
+import '../index.css';
+
+const siteUrl = 'https://cadence-blue-ten.vercel.app';
+const title = 'Cadence — A New Species of Sportainment';
+const description =
+  'Cadence blends precision athletic coaching, activity tracking, and community tournaments into a new species of sportainment.';
+const socialImage = `${siteUrl}/og-image.jpg`;
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'SportsClub',
+  name: 'Cadence Sportainment Club',
+  url: `${siteUrl}/`,
+  description,
+  image: socialImage,
+  address: {
+    '@type': 'PostalAddress',
+    addressLocality: 'San Diego',
+    addressRegion: 'California',
+    addressCountry: 'US',
+  },
+  email: 'hello@cadence.com',
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={`${siteUrl}/`} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Cadence" />
+    <meta property="og:url" content={`${siteUrl}/`} />
+    <meta property="og:image" content={socialImage} />
+    <meta property="og:image:alt" content="Basketball on a blue outdoor court" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={socialImage} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400..700&family=Plus+Jakarta+Sans:wght@400..700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </head>
+  <body class="bg-[#EBECEF] text-[#0B0C0E] antialiased selection:bg-[#FF5400] selection:text-white">
+    <slot />
+    <script>
+      import '../scripts/scroll';
+    </script>
+  </body>
+</html>

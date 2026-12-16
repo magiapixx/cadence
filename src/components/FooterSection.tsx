@@ -2,16 +2,19 @@ import { useRef } from 'react';
 import { ArrowUp, ArrowUpRight } from 'lucide-react';
 import { MEDIA_ASSETS } from '../utils/grangerData';
 import { useSectionAppear } from '../utils/useSectionAppear';
+import { navigateToSection, requestBooking } from '../utils/siteEvents';
 
 interface FooterSectionProps {
-  onNavigate: (sectionId: string) => void;
-  onOpenBooking: (contextLabel: string) => void;
+  onNavigate?: (sectionId: string) => void;
+  onOpenBooking?: (contextLabel: string) => void;
 }
 
 export function FooterSection({
   onNavigate,
   onOpenBooking,
 }: FooterSectionProps) {
+  const navigate = onNavigate ?? navigateToSection;
+  const openBooking = onOpenBooking ?? requestBooking;
   const footerRef = useRef<HTMLElement | null>(null);
   const clayCourtImgRef = useRef<HTMLImageElement | null>(null);
   const miniCardLabelRef = useRef<HTMLParagraphElement | null>(null);
@@ -51,6 +54,8 @@ export function FooterSection({
                   ref={clayCourtImgRef}
                   src={MEDIA_ASSETS.clayCourt}
                   alt="Clay court tennis balls"
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="absolute inset-0 w-full h-full object-cover will-change-transform"
                 />
@@ -67,7 +72,7 @@ export function FooterSection({
                   </p>
                   <button
                     type="button"
-                    onClick={() => onOpenBooking('Explore Cadence Membership')}
+                    onClick={() => openBooking('Explore Cadence Membership')}
                     aria-label="Explore Cadence Membership"
                     className="w-9 h-9 rounded-full bg-white text-[#0B0C0E] flex items-center justify-center hover:bg-[#FF5400] hover:text-white transition-colors cursor-pointer shrink-0"
                   >
@@ -94,7 +99,7 @@ export function FooterSection({
                   href="#program"
                   onClick={(e) => {
                     e.preventDefault();
-                    onNavigate('program');
+                    navigate('program');
                   }}
                   className="block hover:text-[#0B0C0E] transition-colors"
                 >
@@ -104,7 +109,7 @@ export function FooterSection({
                   href="#features"
                   onClick={(e) => {
                     e.preventDefault();
-                    onNavigate('features');
+                    navigate('features');
                   }}
                   className="block hover:text-[#0B0C0E] transition-colors"
                 >
@@ -114,7 +119,7 @@ export function FooterSection({
                   href="#events"
                   onClick={(e) => {
                     e.preventDefault();
-                    onNavigate('events');
+                    navigate('events');
                   }}
                   className="block hover:text-[#0B0C0E] transition-colors"
                 >
@@ -124,7 +129,7 @@ export function FooterSection({
                   href="#benefit"
                   onClick={(e) => {
                     e.preventDefault();
-                    onNavigate('benefit');
+                    navigate('benefit');
                   }}
                   className="block hover:text-[#0B0C0E] transition-colors"
                 >
@@ -135,7 +140,7 @@ export function FooterSection({
               <div className="space-y-3 text-xs font-medium text-slate-600">
                 <button
                   type="button"
-                  onClick={() => onOpenBooking('Connect via X')}
+                  onClick={() => openBooking('Connect via X')}
                   className="flex items-center gap-1 hover:text-[#0B0C0E] transition-colors cursor-pointer"
                 >
                   X (Twitter)
@@ -143,7 +148,7 @@ export function FooterSection({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onOpenBooking('Connect via Instagram')}
+                  onClick={() => openBooking('Connect via Instagram')}
                   className="flex items-center gap-1 hover:text-[#0B0C0E] transition-colors cursor-pointer"
                 >
                   Instagram
@@ -151,7 +156,7 @@ export function FooterSection({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onOpenBooking('Connect via LinkedIn')}
+                  onClick={() => openBooking('Connect via LinkedIn')}
                   className="flex items-center gap-1 hover:text-[#0B0C0E] transition-colors cursor-pointer"
                 >
                   LinkedIn
@@ -161,7 +166,7 @@ export function FooterSection({
 
               <button
                 type="button"
-                onClick={() => onNavigate('top')}
+                onClick={() => navigate('top')}
                 aria-label="Scroll back to top"
                 className="w-14 h-14 rounded-full bg-[#FF5400] text-white flex items-center justify-center hover:bg-[#E04A00] hover:-translate-y-0.5 transition-all cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B0C0E]"
               >
