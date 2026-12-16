@@ -19,6 +19,7 @@ interface FeaturesSectionProps {
 }
 
 const PILLAR_ICONS = [Dumbbell, Shirt, Award];
+const AUTO_PILLAR_DURATION = 4.2;
 
 interface PendingSwitchState {
   pillarId: string;
@@ -30,6 +31,7 @@ interface PendingSwitchState {
 export function FeaturesSection({ onOpenBooking }: FeaturesSectionProps) {
   const [activeChannelId, setActiveChannelId] = useState<'walking' | 'running' | 'workout'>('walking');
   const [activePillarId, setActivePillarId] = useState<string>(FEATURE_PILLARS[0].id);
+  const [isPillarPaused, setIsPillarPaused] = useState(false);
   const [preferChannelSummary, setPreferChannelSummary] = useState<boolean>(false);
   const [animState, setAnimState] = useState<{ epoch: number; includeHeader: boolean }>({
     epoch: 0,
@@ -51,6 +53,8 @@ export function FeaturesSection({ onOpenBooking }: FeaturesSectionProps) {
   const activityTlRef = useRef<gsap.core.Timeline | null>(null);
   const pendingSwitchRef = useRef<PendingSwitchState | null>(null);
   const isTransitioningOutRef = useRef<boolean>(false);
+  const isPillarHoveredRef = useRef(false);
+  const isPillarFocusedRef = useRef(false);
 
   useSectionAppear({
     sectionRef,
@@ -317,6 +321,33 @@ export function FeaturesSection({ onOpenBooking }: FeaturesSectionProps) {
     });
   };
 
+  useEffect(() => {
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+
+    if (prefersReducedMotion || isPillarPaused) return;
+
+    const timeoutId = window.setTimeout(() => {
+      const currentIndex = FEATURE_PILLARS.findIndex(
+        (pillar) => pillar.id === activePillarId
+      );
+      const nextPillar =
+        FEATURE_PILLARS[(currentIndex + 1) % FEATURE_PILLARS.length];
+
+      if (nextPillar) {
+        runTransition({
+          pillarId: nextPillar.id,
+          channelId: nextPillar.defaultChannel,
+          preferChannelSummary: false,
+          includeHeader: true,
+        });
+      }
+    }, AUTO_PILLAR_DURATION * 1000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [activePillarId, isPillarPaused]);
+
   const handleChannelSelect = (nextChannelId: 'walking' | 'running' | 'workout') => {
     const currentEffectiveChannel = pendingSwitchRef.current?.channelId ?? activeChannelId;
     if (nextChannelId === currentEffectiveChannel) return;
@@ -461,6 +492,28 @@ export function FeaturesSection({ onOpenBooking }: FeaturesSectionProps) {
         <div
           ref={rightPanelRef}
           className="lg:col-span-6 flex flex-col justify-between gap-8 py-2"
+          onMouseEnter={() => {
+            isPillarHoveredRef.current = true;
+            setIsPillarPaused(true);
+          }}
+          onMouseLeave={() => {
+            isPillarHoveredRef.current = false;
+            setIsPillarPaused(isPillarFocusedRef.current);
+          }}
+          onFocusCapture={() => {
+            isPillarFocusedRef.current = true;
+            setIsPillarPaused(true);
+          }}
+          onBlurCapture={(event) => {
+            if (
+              event.relatedTarget instanceof Node &&
+              event.currentTarget.contains(event.relatedTarget)
+            ) {
+              return;
+            }
+            isPillarFocusedRef.current = false;
+            setIsPillarPaused(isPillarHoveredRef.current);
+          }}
         >
           <div ref={rightHeaderRef}>
             <p className="text-xs font-semibold tracking-wide text-slate-600 mb-4">
