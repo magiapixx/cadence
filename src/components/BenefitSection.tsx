@@ -35,7 +35,6 @@ export function BenefitSection({ onOpenBooking }: BenefitSectionProps) {
     <section
       ref={sectionRef}
       id="benefit"
-      className="py-2 lg:py-4"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
         {/* Left Column: Flexible Activity & Accordion */}

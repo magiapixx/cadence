@@ -205,7 +205,6 @@ export function TestimonialsSection({ onOpenBooking }: TestimonialsSectionProps)
     <section
       ref={sectionRef}
       id="testimonials"
-      className="py-2 lg:py-4"
     >
       {/* Section Header */}
       <div ref={headerRef} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-12">

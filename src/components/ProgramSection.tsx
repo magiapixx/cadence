@@ -45,7 +45,7 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
     };
   }, []);
 
-  // Entrance animation: Zoom out on venue background image followed by delayed appearance of texts & cards
+  // Reveal the venue image and coach card surface before their content appears.
   useLayoutEffect(() => {
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
@@ -67,11 +67,11 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
         },
       });
 
-      // 1. Initial zoom-out effect on the venue background image
-      const imagesToZoom = [venueImgRef.current].filter(Boolean);
-      if (imagesToZoom.length > 0) {
+      // 1. Zoom out the venue image and coach card surface.
+      const visualElements = [venueImgRef.current, coachCardRef.current].filter(Boolean);
+      if (visualElements.length > 0) {
         tl.fromTo(
-          imagesToZoom,
+          visualElements,
           { scale: 1.22, opacity: 0.88 },
           {
             scale: 1,
@@ -83,13 +83,17 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
         );
       }
 
-      // 2. Delayed appearance of texts & cards (following hero animation pattern)
+      const coachCardContent = coachCardRef.current?.querySelectorAll<HTMLElement>(
+        '[data-coach-card-reveal]'
+      );
+
+      // 2. Reveal the text after the visual elements.
       const textElements = [
         topRowRef.current,
         headlineRowRef.current,
         counterColRef.current,
-        coachCardRef.current,
         venueContentRef.current,
+        ...(coachCardContent ? Array.from(coachCardContent) : []),
       ].filter(Boolean);
 
       if (textElements.length > 0) {
@@ -364,7 +368,7 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
           data-program-anim="coach-card"
           className="lg:col-span-4 rounded-[24px] bg-[#09090B] text-white p-8 flex flex-col justify-between min-h-[260px]"
         >
-          <div className="space-y-4">
+          <div className="space-y-4" data-coach-card-reveal>
             <p className="font-display text-2xl font-medium leading-[1.28] tracking-tight">
               {currentProgram.coachHeadline}
             </p>
@@ -373,7 +377,10 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
             </p>
           </div>
 
-          <div className="mt-8 flex items-center justify-between gap-4 pt-5 border-t border-white/12">
+          <div
+            className="mt-8 flex items-center justify-between gap-4 pt-5 border-t border-white/12"
+            data-coach-card-reveal
+          >
             <span className="inline-flex items-center gap-2 text-xs font-medium text-white/80">
               <Radio className="w-3.5 h-3.5 text-[#FF5400]" aria-hidden="true" />
               Live Schedule
