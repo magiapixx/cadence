@@ -11,6 +11,7 @@ import {
   validateBookingForm,
 } from './grangerState';
 import {
+  ABOUT_CONTENT,
   ACTIVITY_CHANNELS,
   FEATURE_PILLARS,
   TESTIMONIALS,
@@ -93,4 +94,12 @@ test('getTestimonialTriplet returns wrapped prev, current, and next items', () =
   const lastTriplet = getTestimonialTriplet(TESTIMONIALS, TESTIMONIALS.length - 1);
   assert.equal(lastTriplet.current.author, 'Devon Takahashi');
   assert.equal(lastTriplet.next.author, 'Sofia Alvarez');
+});
+
+test('ABOUT_CONTENT defines metrics, quote, and 4 verified athlete avatars', () => {
+  assert.equal(ABOUT_CONTENT.avatars.length, 4);
+  assert.ok(ABOUT_CONTENT.leftStatValue.length > 0);
+  assert.ok(ABOUT_CONTENT.centerStatValue.length > 0);
+  assert.ok(ABOUT_CONTENT.limeStatValue.length > 0);
+  assert.ok(ABOUT_CONTENT.darkBarValue.length > 0);
 });

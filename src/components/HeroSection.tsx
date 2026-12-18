@@ -219,7 +219,7 @@ export function HeroSection({ onNavigate, onOpenBooking }: HeroSectionProps) {
       />
 
       {/* Top Navigation Bar — delayed appearance */}
-      <div className="relative z-20 w-full max-w-[1408px] mx-auto px-4 sm:px-8 lg:px-12">
+      <div className="relative z-20 w-full max-w-[1600px] mx-auto px-5 sm:px-10 lg:px-14 xl:px-16">
         <header ref={headerRef} className="flex items-center justify-between gap-8 pt-6 pb-5 border-b border-white/15">
           <a
             href="#top"
@@ -267,10 +267,10 @@ export function HeroSection({ onNavigate, onOpenBooking }: HeroSectionProps) {
               Events
             </a>
             <a
-              href="#benefit"
+              href="#about"
               onClick={(e) => {
                 e.preventDefault();
-                handleNavClick('benefit');
+                handleNavClick('about');
               }}
               className="hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
@@ -320,7 +320,7 @@ export function HeroSection({ onNavigate, onOpenBooking }: HeroSectionProps) {
               { label: 'Program', id: 'program' },
               { label: 'Product', id: 'features' },
               { label: 'Events', id: 'events' },
-              { label: 'About', id: 'benefit' },
+              { label: 'About', id: 'about' },
             ].map((link) => (
               <a
                 key={link.id}
@@ -339,7 +339,7 @@ export function HeroSection({ onNavigate, onOpenBooking }: HeroSectionProps) {
       </div>
 
       {/* Mid Hero Statement — delayed appearance */}
-      <div ref={heroContentRef} className="relative z-10 top-4 sm:top-6 w-full max-w-[1408px] mx-auto px-4 sm:px-8 lg:px-12 my-auto py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+      <div ref={heroContentRef} className="relative z-10 top-4 sm:top-6 w-full max-w-[1600px] mx-auto px-5 sm:px-10 lg:px-14 xl:px-16 my-auto py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div className="max-w-xl pt-7">
           <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-semibold leading-[1.06] tracking-tight text-white">
             The Biggest Sports Community in N.Y
@@ -351,7 +351,7 @@ export function HeroSection({ onNavigate, onOpenBooking }: HeroSectionProps) {
       </div>
 
       {/* Massive Display Wordmark across bottom — delayed appearance */}
-      <div className="relative z-10 w-full max-w-[1408px] mx-auto px-4 sm:px-8 lg:px-12 pt-2 pb-6 overflow-x-clip select-none pointer-events-none">
+      <div className="relative z-10 w-full max-w-[1600px] mx-auto px-5 sm:px-10 lg:px-14 xl:px-16 pt-2 pb-6 overflow-x-clip select-none pointer-events-none">
         <p
           ref={heroWordmarkRef}
           aria-hidden="true"

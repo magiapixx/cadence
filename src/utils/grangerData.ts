@@ -406,3 +406,56 @@ export const TESTIMONIALS: TestimonialItem[] = [
 ];
 
 export const TOTAL_TESTIMONIALS_DISPLAY = 20;
+
+export interface AboutContent {
+  kicker: string;
+  heroImage: string;
+  heroImageAlt: string;
+  leftStatValue: string;
+  leftStatCaption: string;
+  centerStatLabel: string;
+  centerStatValue: string;
+  centerQuote: string;
+  avatars: Array<{ name: string; src: string }>;
+  limeStatLabel: string;
+  limeStatValue: string;
+  limeStatCaption: string;
+  darkBarLabel: string;
+  darkBarValue: string;
+}
+
+export const ABOUT_CONTENT: AboutContent = {
+  kicker: 'About Us',
+  heroImage: '/src/assets/images/athlete_devon_takahashi_1797566233651.jpg',
+  heroImageAlt: 'Cadence athlete outdoors on a sunlit New York court under clear blue sky',
+  leftStatValue: '140+',
+  leftStatCaption: 'Weekly pickup games, ladders, and community sessions across New York.',
+  centerStatLabel: 'Commitment to active play',
+  centerStatValue: '100%',
+  centerQuote:
+    'Joining Cadence turned our solo evening workouts into New York’s most welcoming multi-sport crew. Always sharp, social, and consistent.',
+  avatars: [
+    {
+      name: 'Sofia Alvarez',
+      src: '/src/assets/images/athlete_sofia_alvarez_1797566233200.jpg',
+    },
+    {
+      name: 'Devon Takahashi',
+      src: '/src/assets/images/athlete_devon_takahashi_1797566233651.jpg',
+    },
+    {
+      name: 'Benedeta Chan',
+      src: '/src/assets/images/athlete_benedeta_chan_1797566232826.jpg',
+    },
+    {
+      name: 'Camille Laurent',
+      src: '/src/assets/images/athlete_camille_laurent_1797566235214.jpg',
+    },
+  ],
+  limeStatLabel: 'Active Members',
+  limeStatValue: '18k+',
+  limeStatCaption:
+    'Athletes training monthly across basketball, tennis, running, and futsal clubs.',
+  darkBarLabel: 'NYC Courts & Hubs',
+  darkBarValue: '20+',
+};

@@ -170,10 +170,10 @@ export function CurrentEventsSection({
   return (
     <section
       id="events"
-      className="bg-[#060606] text-white rounded-[28px] lg:rounded-[36px] p-8 sm:p-12 lg:p-16 overflow-visible"
+      className="bg-[#060606] text-white rounded-[28px] lg:rounded-[36px] p-8 sm:p-14 lg:p-20 xl:p-24 overflow-visible"
     >
       {/* Top Header Row matching Active Communities copywriting */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-14 lg:mb-16">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-16 lg:mb-24">
         <div className="lg:col-span-4">
           <p className="text-xs font-semibold tracking-wider text-white/80 uppercase">
             Active Communities
@@ -245,7 +245,7 @@ export function CurrentEventsSection({
           {CURRENT_EVENTS.map((event) => {
             const isHovered = hoveredEventId === event.id;
             return (
-              <li key={event.id} className="py-1.5">
+              <li key={event.id} className="py-2">
                 <button
                   type="button"
                   data-event-id={event.id}

@@ -293,7 +293,7 @@ export function TestimonialsSection() {
     <section
       ref={sectionRef}
       id="testimonials"
-      className="bg-[#FAF9F5] rounded-[28px] lg:rounded-[36px] p-8 sm:p-12 lg:p-14 xl:p-16 border border-black/6 overflow-x-clip"
+      className="bg-[#FAF9F5] rounded-[28px] lg:rounded-[36px] p-8 sm:p-12 lg:p-16 xl:p-20 border border-black/6 overflow-x-clip"
     >
       {/* Top Header */}
       <div
@@ -334,7 +334,7 @@ export function TestimonialsSection() {
         onMouseLeave={handleMouseLeave}
         onFocusCapture={handleFocusCapture}
         onBlurCapture={handleBlurCapture}
-        className="mt-14 lg:mt-20 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
+        className="mt-16 lg:mt-24 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch"
         data-testid="testimonial-stage"
         data-active-author={current.author}
       >

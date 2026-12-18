@@ -41,12 +41,12 @@ export function FooterSection({
   return (
     <footer
       ref={footerRef}
-      className="w-full min-h-[100vh] bg-white pt-16 pb-10 border-t border-black/6 overflow-hidden flex flex-col justify-between"
+      className="w-full min-h-[100vh] bg-white pt-24 sm:pt-28 lg:pt-32 pb-12 border-t border-black/6 overflow-hidden flex flex-col justify-between"
     >
-      <div className="w-full max-w-[1408px] mx-auto px-4 sm:px-8 lg:px-12 flex-1 flex flex-col justify-between">
+      <div className="w-full max-w-[1600px] mx-auto px-5 sm:px-10 lg:px-14 xl:px-16 flex-1 flex flex-col justify-between">
         <div>
           {/* Top Editorial Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-start pb-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start pb-12">
             {/* Mini Visual Card */}
             <div className="lg:col-span-3">
               <div className="relative rounded-[20px] overflow-hidden h-[200px] p-5 flex flex-col justify-between text-white">
@@ -126,10 +126,10 @@ export function FooterSection({
                   Events
                 </a>
                 <a
-                  href="#benefit"
+                  href="#about"
                   onClick={(e) => {
                     e.preventDefault();
-                    navigate('benefit');
+                    navigate('about');
                   }}
                   className="block hover:text-[#0B0C0E] transition-colors"
                 >

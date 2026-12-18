@@ -1,4 +1,5 @@
 ---
+import { AboutSection } from '../components/AboutSection';
 import { BenefitSection } from '../components/BenefitSection';
 import { BookingModalIsland } from '../components/BookingModalIsland';
 import { CurrentEventsSection } from '../components/CurrentEventsSection';
@@ -15,10 +16,11 @@ import SiteLayout from '../layouts/SiteLayout.astro';
     <HeroSection client:load />
 
     <div
-      class="max-w-[1408px] mx-auto px-4 sm:px-8 lg:px-12 flex flex-col gap-16 sm:gap-20 lg:gap-24 py-16 sm:py-20 lg:py-24"
+      class="max-w-[1600px] mx-auto px-5 sm:px-10 lg:px-14 xl:px-16 flex flex-col gap-32 sm:gap-40 lg:gap-48 py-32 sm:py-40 lg:py-48"
     >
-      <ProgramSection client:visible />
+      <AboutSection client:visible />
       <FeaturesSection client:visible />
+      <ProgramSection client:visible />
       <CurrentEventsSection client:visible />
       <TestimonialsSection client:visible />
       <BenefitSection client:visible />

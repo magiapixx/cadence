@@ -368,7 +368,7 @@ export function FeaturesSection({ onOpenBooking }: FeaturesSectionProps) {
       ref={sectionRef}
       id="features"
     >
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-stretch">
         {/* Left: Sunlit Basketball Hoop Card with Interactive Activity Tracker */}
         <div className="lg:col-span-6 relative rounded-[28px] lg:rounded-[32px] overflow-hidden min-h-[460px] flex items-center justify-center p-6 sm:p-8">
           <img
