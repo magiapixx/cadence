@@ -5,6 +5,8 @@ export const MEDIA_ASSETS = {
   hoopSky: '/images/features_basketball_hoop_1797380399197.webp',
   racketSky: '/images/testimonial_tennis_sky_1797380400868.webp',
   eventAthletics: '/images/event_popup_athletics_1797380401036.webp',
+  coastalRun: '/src/assets/images/seawall_coastal_run_1797568033986.jpg',
+  futsalTurf: '/src/assets/images/metro_futsal_turf_1797568034746.jpg',
 } as const;
 
 export interface BenefitTopic {
@@ -58,117 +60,135 @@ export const BENEFIT_ACCORDION: AccordionItem[] = [
   },
 ];
 
-export type ProgramCategory = 'virtual' | 'tournaments';
+export type ProgramCategory = 'knockout' | 'league';
 
 export interface ProgramItem {
   id: number;
   category: ProgramCategory;
   coachHeadline: string;
+  formatDetails: string;
   venueLabel: string;
   partnerTitle: string;
   location: string;
-  totalMembers: string;
-  activeMembers: string;
+  entryPrice: string;
+  entryLabel: string;
+  bracketInfo: string;
   image: string;
-  urlLabel: string;
+  ctaLabel: string;
 }
 
 export const UPCOMING_PROGRAMS: ProgramItem[] = [
   {
     id: 1,
-    category: 'virtual',
-    coachHeadline: 'The coach experts and simple software for better sportainment.',
-    venueLabel: 'Sportcenter',
-    partnerTitle: 'Chemistry Sports Partner',
-    location: 'New York, US',
-    totalMembers: '2.88k',
-    activeMembers: '1.20k',
-    image: MEDIA_ASSETS.greenCourt,
-    urlLabel: 'cadence.com',
+    category: 'knockout',
+    coachHeadline: 'Best-of-three singles elimination with live digital line calls.',
+    formatDetails: "UTR Verified Brackets · Men's & Women's Open",
+    venueLabel: 'Tennis · Singles',
+    partnerTitle: 'Metro Clay Singles Open',
+    location: 'Baseline Club · San Diego, US',
+    entryPrice: '$45',
+    entryLabel: 'Entry Ticket',
+    bracketInfo: '64 Players · Elimination',
+    image: MEDIA_ASSETS.clayCourt,
+    ctaLabel: 'Register Ticket',
   },
   {
     id: 2,
-    category: 'tournaments',
-    coachHeadline: 'Structured ladder brackets with real-time court analytics.',
-    venueLabel: 'Baseline Club',
-    partnerTitle: 'Pacific Clay Collective',
-    location: 'San Diego, US',
-    totalMembers: '3.42k',
-    activeMembers: '1.85k',
-    image: MEDIA_ASSETS.clayCourt,
-    urlLabel: 'cadence.com/ladder',
+    category: 'league',
+    coachHeadline: 'Six-week 3x3 hardwood conference with shot-clock officiating.',
+    formatDetails: 'FIBA Certified Refs · Team & Free-Agent Pools',
+    venueLabel: 'Basketball · 3x3',
+    partnerTitle: 'Harbor Rim 3x3 Circuit',
+    location: 'Harbor Pier · Los Angeles, US',
+    entryPrice: '$60',
+    entryLabel: 'Entry Ticket',
+    bracketInfo: '32 Squads · Round Robin',
+    image: MEDIA_ASSETS.heroCourt,
+    ctaLabel: 'Register Ticket',
   },
   {
     id: 3,
-    category: 'virtual',
-    coachHeadline: 'Guided sprint and agility blocks tracked directly from your wrist.',
-    venueLabel: 'Skycourt',
-    partnerTitle: 'Metro Hardwood League',
-    location: 'Chicago, US',
-    totalMembers: '1.94k',
-    activeMembers: '940',
-    image: MEDIA_ASSETS.heroCourt,
-    urlLabel: 'cadence.com/sprint',
+    category: 'knockout',
+    coachHeadline: 'Mixed doubles knockout series under twilight stadium lights.',
+    formatDetails: 'Certified Umpires · Match Telemetry Included',
+    venueLabel: 'Tennis · Doubles',
+    partnerTitle: 'Emerald Court Masters',
+    location: 'Chemistry Club · New York, US',
+    entryPrice: '$55',
+    entryLabel: 'Entry Ticket',
+    bracketInfo: '48 Pairs · Elimination',
+    image: MEDIA_ASSETS.greenCourt,
+    ctaLabel: 'Register Ticket',
   },
   {
     id: 4,
-    category: 'tournaments',
-    coachHeadline: 'Weekend doubles showcases led by certified tour strategists.',
-    venueLabel: 'Court 04',
-    partnerTitle: 'Seine Athletic Club',
-    location: 'Paris, France',
-    totalMembers: '2.15k',
-    activeMembers: '1.12k',
-    image: MEDIA_ASSETS.eventAthletics,
-    urlLabel: 'cadence.com/paris',
+    category: 'league',
+    coachHeadline: 'Timed coastal relay stages with live chip splits and pacers.',
+    formatDetails: 'Chip Timing · 4-Leg Team & Solo Divisions',
+    venueLabel: 'Running · 10K Relay',
+    partnerTitle: 'Seawall Coastal Classic',
+    location: 'Balboa Loop · San Diego, US',
+    entryPrice: '$35',
+    entryLabel: 'Entry Ticket',
+    bracketInfo: '120 Runners · Time Trial',
+    image: MEDIA_ASSETS.coastalRun,
+    ctaLabel: 'Register Ticket',
   },
   {
     id: 5,
-    category: 'virtual',
-    coachHeadline: 'Daily shot-consistency challenges built for off-court progression.',
-    venueLabel: 'Open Air',
-    partnerTitle: 'Apex Racket Lab',
-    location: 'Austin, US',
-    totalMembers: '2.60k',
-    activeMembers: '1.41k',
-    image: MEDIA_ASSETS.racketSky,
-    urlLabel: 'cadence.com/lab',
+    category: 'knockout',
+    coachHeadline: 'Fast-paced 5v5 small-sided turf knockout under evening floodlights.',
+    formatDetails: 'Turf Pro Rules · Keeper & Striker Awards',
+    venueLabel: 'Futsal · 5v5 Turf',
+    partnerTitle: 'Metro Turf World Series',
+    location: 'Brooklyn Turf · New York, US',
+    entryPrice: '$75',
+    entryLabel: 'Entry Ticket',
+    bracketInfo: '24 Teams · Knockout',
+    image: MEDIA_ASSETS.futsalTurf,
+    ctaLabel: 'Register Ticket',
   },
   {
     id: 6,
-    category: 'tournaments',
-    coachHeadline: 'Three-on-three twilight streetball circuits with live officiating.',
-    venueLabel: 'Harbor Rim',
-    partnerTitle: 'West Coast Hoops',
-    location: 'Los Angeles, US',
-    totalMembers: '4.10k',
-    activeMembers: '2.30k',
+    category: 'league',
+    coachHeadline: 'Full-court twilight shooting and skills ladder across eight weeks.',
+    formatDetails: 'Verified Stats · Weekly Playoff Seeding',
+    venueLabel: 'Basketball · 5v5',
+    partnerTitle: 'Skycourt Hoop League',
+    location: 'West Loop · Chicago, US',
+    entryPrice: '$50',
+    entryLabel: 'Entry Ticket',
+    bracketInfo: '16 Teams · League Play',
     image: MEDIA_ASSETS.hoopSky,
-    urlLabel: 'cadence.com/hoops',
+    ctaLabel: 'Register Ticket',
   },
   {
     id: 7,
-    category: 'virtual',
-    coachHeadline: 'Adaptive conditioning blocks calibrated to your recovery score.',
-    venueLabel: 'Studio Nine',
-    partnerTitle: 'Endurance Guild',
-    location: 'Seattle, US',
-    totalMembers: '1.78k',
-    activeMembers: '890',
-    image: MEDIA_ASSETS.clayCourt,
-    urlLabel: 'cadence.com/endure',
+    category: 'knockout',
+    coachHeadline: 'Precision serve-and-volley sprint brackets with radar tracking.',
+    formatDetails: 'Ball Speed Telemetry · Instant Video Replay',
+    venueLabel: 'Tennis · Sprint Cup',
+    partnerTitle: 'Apex Racket Shootout',
+    location: 'Open Air · Austin, US',
+    entryPrice: '$40',
+    entryLabel: 'Entry Ticket',
+    bracketInfo: '32 Players · Elimination',
+    image: MEDIA_ASSETS.racketSky,
+    ctaLabel: 'Register Ticket',
   },
   {
     id: 8,
-    category: 'tournaments',
-    coachHeadline: 'Seasonal mixed-sport relays uniting local crews and trainers.',
-    venueLabel: 'Grand Court',
-    partnerTitle: 'Cadence Championship',
-    location: 'Boston, US',
-    totalMembers: '3.95k',
-    activeMembers: '2.05k',
-    image: MEDIA_ASSETS.greenCourt,
-    urlLabel: 'cadence.com/finals',
+    category: 'league',
+    coachHeadline: 'Multi-surface weekend club tour with seasonal ranking points.',
+    formatDetails: 'Club Ranking Points · Recovery Lounge Pass',
+    venueLabel: 'Tennis · Club Tour',
+    partnerTitle: 'Grand Court Invitational',
+    location: 'Porte d’Auteuil · Paris, FR',
+    entryPrice: '$65',
+    entryLabel: 'Entry Ticket',
+    bracketInfo: '40 Players · League Circuit',
+    image: MEDIA_ASSETS.eventAthletics,
+    ctaLabel: 'Register Ticket',
   },
 ];
 
@@ -263,6 +283,7 @@ export const FEATURE_PILLARS: FeaturePillar[] = [
 export interface CurrentEventItem {
   id: string;
   title: string;
+  subtitle: string;
   date: string;
   location: string;
   spotsLeft: number;
@@ -274,64 +295,56 @@ export interface CurrentEventItem {
 
 export const CURRENT_EVENTS: CurrentEventItem[] = [
   {
-    id: 'online-fitness-challenge',
-    title: 'Online Fitness Challenge',
-    date: 'May 12 — June 08, 2026',
-    location: 'Remote & Partner Courts',
-    spotsLeft: 34,
-    tags: ['Live Leaderboard', 'Daily Splits', 'Coach Feedback'],
-    image: MEDIA_ASSETS.hoopSky,
-    imageAlt: 'Sunlit outdoor basketball hoop against clear sky',
-    description:
-      'Four-week progressive conditioning circuit combining court drills, aerobic intervals, and verified weekly check-ins.',
-  },
-  {
-    id: 'youth-sports-camp',
-    title: 'Youth Sports Camp — 20yo',
-    date: 'June 16 — June 22, 2026',
-    location: 'San Diego Athletic Grounds',
-    spotsLeft: 12,
-    tags: ['Coach & Trainer', 'Solid Community', 'Team Uniform'],
-    image: MEDIA_ASSETS.eventAthletics,
-    imageAlt: 'Athlete sitting on green tennis court with racket and tennis balls',
-    description:
-      'Intensive multi-court development week built for emerging athletes up to age 20, featuring footwork clinics and match play.',
-  },
-  {
-    id: 'obstacle-course-race',
-    title: 'Obstacle Course Race',
-    date: 'July 04, 2026',
-    location: 'Balboa Park Stadium',
-    spotsLeft: 19,
-    tags: ['Timed Heats', 'Team Relays', 'Recovery Lounge'],
+    id: 'pacific-clay-tennis-collective',
+    title: 'Pacific Clay Tennis Collective',
+    subtitle: 'Pacific Clay Open Championship',
+    date: 'May 14 — June 08, 2026',
+    location: 'San Diego Clay Grounds',
+    spotsLeft: 18,
+    tags: ['Annual Singles', 'Doubles Ladder', 'Club Finals'],
     image: MEDIA_ASSETS.clayCourt,
     imageAlt: 'Tennis balls resting on red clay court baseline',
     description:
-      'High-tempo 6km outdoor agility race mixing sprint transitions, lateral hurdles, and team relay checkpoints.',
+      'Annual clay-court championship uniting singles contenders, mixed doubles brackets, and weekend club qualifiers.',
   },
   {
-    id: 'sport-game-day',
-    title: 'Sport x Game Day',
-    date: 'July 19, 2026',
-    location: 'Brooklyn Pier Courts',
-    spotsLeft: 8,
-    tags: ['3v3 Hoops', 'Mixed Doubles', 'Post-Game Social'],
+    id: 'harbor-rim-basketball-crew',
+    title: 'Harbor Rim Basketball Crew',
+    subtitle: 'Tri–Harbor 3x3 Grand Cup',
+    date: 'June 18 — June 24, 2026',
+    location: 'Harbor Pier Courts',
+    spotsLeft: 12,
+    tags: ['3x3 Bracket', 'Twilight Heats', 'Live Officiating'],
     image: MEDIA_ASSETS.heroCourt,
     imageAlt: 'Basketball resting on vivid blue outdoor court',
     description:
-      'Full-day community festival uniting pick-up basketball tournaments, doubles clinics, and live court-side music.',
+      'High-tempo tri-harbor 3x3 tournament circuit featuring twilight pool play, shot-clock brackets, and finals night.',
   },
   {
-    id: 'trainer-meet-greet',
-    title: 'Trainer Meet & Greet',
-    date: 'August 02, 2026',
-    location: 'Paris — Porte d’Auteuil',
-    spotsLeft: 25,
-    tags: ['1-on-1 Assessment', 'Biomechanics', 'Gear Fitting'],
-    image: MEDIA_ASSETS.greenCourt,
-    imageAlt: 'Tennis racket and balls on green court with shadows',
+    id: 'seawall-coastal-run-club',
+    title: 'Seawall Coastal Run Club',
+    subtitle: 'Coastal 10K Relay Classic',
+    date: 'July 11, 2026',
+    location: 'Balboa Coastal Loop',
+    spotsLeft: 24,
+    tags: ['10K Relay', 'Pacers & Splits', 'Recovery Lounge'],
+    image: MEDIA_ASSETS.coastalRun,
+    imageAlt: 'Distance runners striding along sunlit ocean seawall promenade',
     description:
-      'Open-court evening session where members test racket balance, review movement mechanics, and set quarterly goals.',
+      'Triennial coastal team relay combining timed 10K stages, pace-group splits, and post-race recovery sessions.',
+  },
+  {
+    id: 'metro-futsal-turf-society',
+    title: 'Metro Futsal & Turf Society',
+    subtitle: 'Metro Turf World Series',
+    date: 'August 02 — August 09, 2026',
+    location: 'Brooklyn Metro Turf',
+    spotsLeft: 16,
+    tags: ['5v5 Turf Cup', 'Knockout Stage', 'Community Social'],
+    image: MEDIA_ASSETS.futsalTurf,
+    imageAlt: 'Futsal ball and turf cleats on emerald urban pitch under twilight lights',
+    description:
+      'Quinquennial citywide small-sided turf series uniting neighborhood squads across knockout rounds and evening socials.',
   },
 ];
 
@@ -341,9 +354,19 @@ export interface TestimonialItem {
   rating: number;
   author: string;
   role: string;
+  avatar: string;
 }
 
 export const TESTIMONIALS: TestimonialItem[] = [
+  {
+    id: 5,
+    quote:
+      'Our entire studio crew joined Sport x Game Day and stayed for the post-match recovery clinic. It feels like a modern athletic club without the pretension.',
+    rating: 4.7,
+    author: 'Sofia Alvarez',
+    role: 'Creative Producer · Austin',
+    avatar: '/src/assets/images/athlete_sofia_alvarez_1797566233200.jpg',
+  },
   {
     id: 1,
     quote:
@@ -351,6 +374,7 @@ export const TESTIMONIALS: TestimonialItem[] = [
     rating: 4.5,
     author: 'Benedeta Chan',
     role: 'Community Member · Hangzhou',
+    avatar: '/src/assets/images/athlete_benedeta_chan_1797566232826.jpg',
   },
   {
     id: 2,
@@ -359,6 +383,7 @@ export const TESTIMONIALS: TestimonialItem[] = [
     rating: 5.0,
     author: 'Marcus Lindqvist',
     role: 'Product Designer · Stockholm',
+    avatar: '/src/assets/images/athlete_marcus_lindqvist_1797566233780.jpg',
   },
   {
     id: 3,
@@ -367,6 +392,7 @@ export const TESTIMONIALS: TestimonialItem[] = [
     rating: 4.8,
     author: 'Camille Laurent',
     role: 'Club Runner · Paris',
+    avatar: '/src/assets/images/athlete_camille_laurent_1797566235214.jpg',
   },
   {
     id: 4,
@@ -375,14 +401,7 @@ export const TESTIMONIALS: TestimonialItem[] = [
     rating: 4.9,
     author: 'Devon Takahashi',
     role: 'Architect · San Diego',
-  },
-  {
-    id: 5,
-    quote:
-      'Our entire studio crew joined Sport x Game Day and stayed for the post-match recovery clinic. It feels like a modern athletic club without the pretension.',
-    rating: 4.7,
-    author: 'Sofia Alvarez',
-    role: 'Creative Producer · Austin',
+    avatar: '/src/assets/images/athlete_devon_takahashi_1797566233651.jpg',
   },
 ];
 

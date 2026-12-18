@@ -340,12 +340,12 @@ export function HeroSection({ onNavigate, onOpenBooking }: HeroSectionProps) {
 
       {/* Mid Hero Statement — delayed appearance */}
       <div ref={heroContentRef} className="relative z-10 top-4 sm:top-6 w-full max-w-[1408px] mx-auto px-4 sm:px-8 lg:px-12 my-auto py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div className="max-w-lg pt-7">
+        <div className="max-w-xl pt-7">
           <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-semibold leading-[1.06] tracking-tight text-white">
-            A new species of sportainment.
+            The Biggest Sports Community in N.Y
           </h1>
           <p className="mt-4 text-sm sm:text-base text-white/95 leading-relaxed max-w-md">
-            Improve your health — train for everyday performance and community momentum.
+            Join New York athletes across neighborhood courts, competitive leagues, and weekly runs.
           </p>
         </div>
       </div>

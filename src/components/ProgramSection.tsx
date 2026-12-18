@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowLeft, ArrowRight, Globe, MapPin, Radio } from 'lucide-react';
+import { ArrowLeft, ArrowRight, MapPin, Radio, Ticket } from 'lucide-react';
 import { UPCOMING_PROGRAMS, type ProgramCategory } from '../utils/grangerData';
 import {
   cycleIndex,
@@ -264,42 +264,42 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
     >
       {/* Top Row: Filter Buttons & Kicker */}
       <div ref={topRowRef} className="flex flex-wrap items-center justify-between gap-6 mb-10">
-        <div className="flex flex-wrap items-center gap-2.5" role="group" aria-label="Program categories">
+        <div className="flex flex-wrap items-center gap-2.5" role="group" aria-label="Competition formats">
           <button
             type="button"
-            aria-pressed={activeCategory === 'virtual'}
-            onClick={() => handleCategoryChange('virtual')}
+            aria-pressed={activeCategory === 'knockout'}
+            onClick={() => handleCategoryChange('knockout')}
             className={`px-4 py-2 rounded-full text-xs font-medium transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5400] ${
-              activeCategory === 'virtual'
+              activeCategory === 'knockout'
                 ? 'bg-[#0B0C0E] text-white'
                 : 'bg-[#F5F6F8] text-slate-700 hover:bg-slate-200/70'
             }`}
           >
-            Virtual Challenges
+            Knockout Brackets
           </button>
           <button
             type="button"
-            aria-pressed={activeCategory === 'tournaments'}
-            onClick={() => handleCategoryChange('tournaments')}
+            aria-pressed={activeCategory === 'league'}
+            onClick={() => handleCategoryChange('league')}
             className={`px-4 py-2 rounded-full text-xs font-medium transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5400] ${
-              activeCategory === 'tournaments'
+              activeCategory === 'league'
                 ? 'bg-[#0B0C0E] text-white'
                 : 'bg-[#F5F6F8] text-slate-700 hover:bg-slate-200/70'
             }`}
           >
-            Community Tournaments
+            League Circuits
           </button>
         </div>
 
         <p className="text-xs font-semibold tracking-wide text-slate-600">
-          The Program
+          Sports Competitions
         </p>
       </div>
 
       {/* Headline Row */}
       <div ref={headlineRowRef} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-12">
         <h2 className="lg:col-span-8 font-display text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-tight leading-[1.12] text-[#0B0C0E]">
-          Elevate your{' '}
+          Compete in{' '}
           <span
             data-program-anim="pill"
             className="inline-flex align-middle mx-1 w-14 h-9 rounded-full overflow-hidden border border-black/10"
@@ -313,10 +313,10 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
               className="w-full h-full object-cover will-change-transform"
             />
           </span>{' '}
-          experience with handpicked features.
+          curated sports competitions.
         </h2>
-        <p className="lg:col-span-4 text-sm sm:text-base text-slate-600 leading-relaxed lg:text-right max-w-[270px] lg:ml-auto">
-          Your sports journey starts right here with us and the crew.
+        <p className="lg:col-span-4 text-sm sm:text-base text-slate-600 leading-relaxed lg:text-right max-w-[290px] lg:ml-auto">
+          Choose your division, lock in your entry pass, and take the court.
         </p>
       </div>
 
@@ -338,7 +338,7 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
               </span>
             </div>
             <p className="mt-2 text-sm text-slate-500">
-              Upcoming Program
+              Competition Format
             </p>
           </div>
 
@@ -346,7 +346,7 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
             <button
               type="button"
               onClick={handlePrev}
-              aria-label="Previous program"
+              aria-label="Previous competition"
               className="w-12 h-12 rounded-full border border-black/12 bg-white text-[#0B0C0E] flex items-center justify-center hover:bg-slate-100 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5400]"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
@@ -354,7 +354,7 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
             <button
               type="button"
               onClick={handleNext}
-              aria-label="Next program"
+              aria-label="Next competition"
               className="w-12 h-12 rounded-full bg-[#FF5400] text-white flex items-center justify-center hover:bg-[#E04A00] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B0C0E]"
             >
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -373,7 +373,7 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
               {currentProgram.coachHeadline}
             </p>
             <p className="text-xs text-white/60">
-              Verified Coach Network · 14 Partner Venues
+              {currentProgram.formatDetails}
             </p>
           </div>
 
@@ -383,15 +383,15 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
           >
             <span className="inline-flex items-center gap-2 text-xs font-medium text-white/80">
               <Radio className="w-3.5 h-3.5 text-[#FF5400]" aria-hidden="true" />
-              Live Schedule
+              Open Registration
             </span>
             <button
               type="button"
-              onClick={() => openBooking(currentProgram.partnerTitle)}
+              onClick={() => openBooking(`${currentProgram.partnerTitle} (${currentProgram.entryPrice})`)}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-white/25 text-xs font-medium text-white hover:bg-white hover:text-[#09090B] transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Globe className="w-3 h-3" aria-hidden="true" />
-              {currentProgram.urlLabel}
+              <Ticket className="w-3 h-3" aria-hidden="true" />
+              {currentProgram.ctaLabel}
             </button>
           </div>
         </div>
@@ -425,15 +425,15 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
               </span>
               <div className="bg-white/95 text-[#0B0C0E] rounded-xl px-3.5 py-2 text-right">
                 <p className="font-display text-lg font-bold leading-none tabular-nums">
-                  {currentProgram.totalMembers}
+                  {currentProgram.entryPrice}
                 </p>
-                <p className="text-[11px] text-slate-500 mt-1">Membership</p>
+                <p className="text-[11px] text-slate-500 mt-1">{currentProgram.entryLabel}</p>
               </div>
             </div>
 
             <div>
               <p className="text-xs text-white/85 tabular-nums mb-1">
-                {currentProgram.activeMembers} Active Players
+                {currentProgram.bracketInfo}
               </p>
               <h3 className="font-display text-2xl font-semibold tracking-tight leading-tight">
                 {currentProgram.partnerTitle}

@@ -172,16 +172,16 @@ export function CurrentEventsSection({
       id="events"
       className="bg-[#060606] text-white rounded-[28px] lg:rounded-[36px] p-8 sm:p-12 lg:p-16 overflow-visible"
     >
-      {/* Top Header Row matching Image 2 */}
+      {/* Top Header Row matching Active Communities copywriting */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-14 lg:mb-16">
         <div className="lg:col-span-4">
           <p className="text-xs font-semibold tracking-wider text-white/80 uppercase">
-            Current Events
+            Active Communities
           </p>
         </div>
 
         <h2 className="lg:col-span-8 font-display text-3xl sm:text-4xl lg:text-[42px] font-medium tracking-tight leading-[1.15] text-white">
-          To win over{' '}
+          Active sport{' '}
           <span className="inline-flex align-middle mx-1 w-14 h-9 rounded-full overflow-hidden border border-white/20">
             <img
               src={MEDIA_ASSETS.heroCourt}
@@ -192,7 +192,7 @@ export function CurrentEventsSection({
               className="w-full h-full object-cover will-change-transform"
             />
           </span>{' '}
-          sports-minded consumers with{' '}
+          communities united by{' '}
           <span className="inline-flex align-middle mx-1 w-10 h-9 rounded-full overflow-hidden border border-white/20">
             <img
               src={MEDIA_ASSETS.greenCourt}
@@ -203,11 +203,11 @@ export function CurrentEventsSection({
               className="w-full h-full object-cover will-change-transform"
             />
           </span>{' '}
-          products, technology, and excellence.
+          annual, triennial, and quinquennial championships.
         </h2>
       </div>
 
-      {/* Interactive Current Events List with Floating GSAP Pop-up Image */}
+      {/* Interactive Active Communities List with Floating GSAP Pop-up Image */}
       <div
         ref={listContainerRef}
         onMouseMove={handleContainerMouseMove}
@@ -226,7 +226,7 @@ export function CurrentEventsSection({
             ref={popupImageRef}
             src={activeEvent.image}
             alt={activeEvent.imageAlt}
-            loading="lazy"
+            loading="eager"
             decoding="async"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover"
@@ -240,7 +240,7 @@ export function CurrentEventsSection({
           </div>
         </div>
 
-        {/* 5 Event Rows */}
+        {/* 4 Community Rows */}
         <ul className="divide-y divide-white/12 border-t border-b border-white/12">
           {CURRENT_EVENTS.map((event) => {
             const isHovered = hoveredEventId === event.id;
@@ -260,6 +260,15 @@ export function CurrentEventsSection({
                   <div className="relative z-10 min-w-0 lg:max-w-[56%]">
                     <span className="block font-display text-xl sm:text-2xl font-medium tracking-tight">
                       {event.title}
+                    </span>
+                    <span
+                      className={`block text-xs mt-1 transition-colors duration-200 ${
+                        isHovered
+                          ? 'text-white/90'
+                          : 'text-white/55 group-hover:text-white/90'
+                      }`}
+                    >
+                      {event.subtitle}
                     </span>
 
                     {/* Sub-metadata revealed smoothly on hover/focus */}

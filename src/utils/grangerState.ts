@@ -148,3 +148,18 @@ export function resolveActivityDisplay(
     points,
   };
 }
+
+export function getTestimonialTriplet<T>(
+  items: T[],
+  activeIndex: number
+): { prev: T; current: T; next: T } {
+  const total = items.length;
+  const safeCurrent = cycleIndex(activeIndex, 0, total);
+  const prevIdx = cycleIndex(safeCurrent, -1, total);
+  const nextIdx = cycleIndex(safeCurrent, 1, total);
+  return {
+    prev: items[prevIdx],
+    current: items[safeCurrent],
+    next: items[nextIdx],
+  };
+}

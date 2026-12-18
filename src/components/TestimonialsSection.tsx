@@ -1,58 +1,87 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { ArrowRight, ArrowUpRight, Star } from 'lucide-react';
-import {
-  MEDIA_ASSETS,
-  TESTIMONIALS,
-  TOTAL_TESTIMONIALS_DISPLAY,
-} from '../utils/grangerData';
-import { cycleIndex, formatCounterRatio } from '../utils/grangerState';
+import { ArrowLeft, ArrowRight, ShieldCheck, Star } from 'lucide-react';
+import { TESTIMONIALS } from '../utils/grangerData';
+import { cycleIndex, getTestimonialTriplet } from '../utils/grangerState';
 import { useSectionAppear } from '../utils/useSectionAppear';
-import { requestBooking } from '../utils/siteEvents';
-
-interface TestimonialsSectionProps {
-  onOpenBooking?: (contextLabel: string) => void;
-}
 
 const RADIUS = 21;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const AUTO_PLAY_DURATION = 4.2;
 
-export function TestimonialsSection({ onOpenBooking }: TestimonialsSectionProps) {
-  const openBooking = onOpenBooking ?? requestBooking;
+function StarRow({
+  rating,
+  sizeClass = 'w-3 h-3',
+}: {
+  rating: number;
+  sizeClass?: string;
+}) {
+  return (
+    <div
+      className="flex items-center gap-0.5 text-[#FF5400]"
+      aria-label={`${rating.toFixed(1)} out of 5 stars`}
+    >
+      {[0, 1, 2, 3, 4].map((starIdx) => (
+        <Star
+          key={starIdx}
+          className={`${sizeClass} fill-[#FF5400] text-[#FF5400]`}
+          aria-hidden="true"
+        />
+      ))}
+    </div>
+  );
+}
+
+function getInitials(name: string): string {
+  return name
+    .split(' ')
+    .map((part) => part[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+}
+
+export function TestimonialsSection() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [epoch, setEpoch] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+  const [failedAvatars, setFailedAvatars] = useState<Record<number, boolean>>({});
 
   const sectionRef = useRef<HTMLElement | null>(null);
-  const racketImgRef = useRef<HTMLImageElement | null>(null);
   const headerRef = useRef<HTMLDivElement | null>(null);
-  const leftCardHeaderRef = useRef<HTMLDivElement | null>(null);
-  const leftCardContentRef = useRef<HTMLDivElement | null>(null);
-  const leftCardFooterRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
 
-  const cardRef = useRef<HTMLDivElement | null>(null);
-  const buttonRef = useRef<HTMLButtonElement | null>(null);
-  const arrowRef = useRef<SVGSVGElement | null>(null);
+  const prevColRef = useRef<HTMLDivElement | null>(null);
+  const quoteColRef = useRef<HTMLDivElement | null>(null);
+  const nextCardWrapRef = useRef<HTMLDivElement | null>(null);
+
+  const centerImgRef = useRef<HTMLImageElement | null>(null);
+  const nextImgRef = useRef<HTMLImageElement | null>(null);
+
+  const prevButtonRef = useRef<HTMLButtonElement | null>(null);
+  const prevArrowRef = useRef<SVGSVGElement | null>(null);
+  const nextButtonRef = useRef<HTMLButtonElement | null>(null);
+  const nextArrowRef = useRef<SVGSVGElement | null>(null);
+
   const progressCircleRef = useRef<SVGCircleElement | null>(null);
   const progressTweenRef = useRef<gsap.core.Tween | null>(null);
+  const transitionTlRef = useRef<gsap.core.Timeline | null>(null);
   const isTransitioningRef = useRef(false);
   const isHoveredRef = useRef(false);
+  const isFocusedRef = useRef(false);
+  const directionRef = useRef<1 | -1>(1);
 
   useSectionAppear({
     sectionRef,
-    imageRefs: [racketImgRef],
-    textRefs: [
-      headerRef,
-      leftCardHeaderRef,
-      leftCardContentRef,
-      leftCardFooterRef,
-      cardRef,
-    ],
+    imageRefs: [centerImgRef, nextImgRef],
+    textRefs: [headerRef, prevColRef, quoteColRef, nextCardWrapRef],
     start: 'top 82%',
   });
 
-  const current = TESTIMONIALS[activeIndex] ?? TESTIMONIALS[0];
+  const { prev: prevItem, current, next: nextItem } = getTestimonialTriplet(
+    TESTIMONIALS,
+    activeIndex
+  );
 
   const startProgressAnimation = () => {
     progressTweenRef.current?.kill();
@@ -70,285 +99,447 @@ export function TestimonialsSection({ onOpenBooking }: TestimonialsSectionProps)
       duration: AUTO_PLAY_DURATION,
       ease: 'none',
       onComplete: () => {
-        triggerAdvance();
+        triggerStep(1);
       },
     });
 
-    if (isHoveredRef.current) {
+    if (isHoveredRef.current || isFocusedRef.current) {
       progressTweenRef.current.pause();
     }
   };
 
-  const triggerAdvance = () => {
-    if (isTransitioningRef.current || !cardRef.current) {
+  const triggerStep = (delta: 1 | -1) => {
+    if (isTransitioningRef.current || !stageRef.current) {
       return;
     }
+
+    directionRef.current = delta;
+    progressTweenRef.current?.kill();
 
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
     ).matches;
 
-    progressTweenRef.current?.kill();
-
     if (prefersReducedMotion) {
-      setActiveIndex((prev) => cycleIndex(prev, 1, TESTIMONIALS.length));
+      setActiveIndex((prev) => cycleIndex(prev, delta, TESTIMONIALS.length));
       setEpoch((e) => e + 1);
       return;
     }
 
     isTransitioningRef.current = true;
-    const targets = cardRef.current.querySelectorAll<HTMLElement>('[data-testimonial-anim]');
+    const targets = stageRef.current.querySelectorAll<HTMLElement>(
+      '[data-testimonial-anim]'
+    );
 
     if (!targets.length) {
-      setActiveIndex((prev) => cycleIndex(prev, 1, TESTIMONIALS.length));
+      setActiveIndex((prev) => cycleIndex(prev, delta, TESTIMONIALS.length));
       setEpoch((e) => e + 1);
       isTransitioningRef.current = false;
       return;
     }
 
+    transitionTlRef.current?.kill();
     gsap.killTweensOf(targets);
 
-    // 1. Transition Out (matching FeaturesSection transition)
     gsap.to(targets, {
       opacity: 0,
-      y: -8,
+      x: delta * -16,
       scale: 0.97,
       duration: 0.16,
-      stagger: 0.018,
+      stagger: 0.015,
       ease: 'power2.in',
       onComplete: () => {
-        setActiveIndex((prev) => cycleIndex(prev, 1, TESTIMONIALS.length));
+        setActiveIndex((prev) => cycleIndex(prev, delta, TESTIMONIALS.length));
         setEpoch((e) => e + 1);
       },
     });
   };
 
   useLayoutEffect(() => {
-    if (epoch === 0 || !cardRef.current) return;
+    if (epoch === 0 || !stageRef.current) return;
 
-    const targets = cardRef.current.querySelectorAll<HTMLElement>('[data-testimonial-anim]');
+    const targets = stageRef.current.querySelectorAll<HTMLElement>(
+      '[data-testimonial-anim]'
+    );
+    const zoomImgs = stageRef.current.querySelectorAll<HTMLElement>(
+      '[data-testimonial-zoom]'
+    );
+
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
     ).matches;
 
     if (prefersReducedMotion) {
       gsap.set(targets, { opacity: 1, clearProps: 'transform' });
+      gsap.set(zoomImgs, { scale: 1, clearProps: 'transform' });
       isTransitioningRef.current = false;
       return;
     }
 
-    gsap.killTweensOf(targets);
+    const dir = directionRef.current;
+    transitionTlRef.current?.kill();
+    gsap.killTweensOf([...targets, ...zoomImgs]);
 
-    // 2. Transition In (matching FeaturesSection transition)
-    gsap.fromTo(
-      targets,
-      { opacity: 0, y: 10, scale: 0.97 },
-      {
-        opacity: 1,
-        y: 0,
-        scale: 1,
-        duration: 0.28,
-        stagger: 0.035,
-        ease: 'power3.out',
-        clearProps: 'transform',
-        onComplete: () => {
-          isTransitioningRef.current = false;
-          startProgressAnimation();
+    const tl = gsap.timeline({
+      onComplete: () => {
+        gsap.set([...targets, ...zoomImgs], { clearProps: 'transform' });
+        isTransitioningRef.current = false;
+        startProgressAnimation();
+      },
+    });
+
+    if (zoomImgs.length) {
+      tl.fromTo(
+        zoomImgs,
+        { scale: 1.1 },
+        { scale: 1, duration: 0.5, ease: 'power3.out' },
+        0
+      );
+    }
+
+    if (targets.length) {
+      tl.fromTo(
+        targets,
+        { opacity: 0, x: dir * 18, scale: 0.97 },
+        {
+          opacity: 1,
+          x: 0,
+          scale: 1,
+          duration: 0.3,
+          stagger: 0.03,
+          ease: 'power3.out',
         },
-      }
-    );
+        0.04
+      );
+    }
 
-    // Button pulse & arrow slide feedback
-    if (buttonRef.current) {
-      gsap.fromTo(
-        buttonRef.current,
-        { scale: 0.92 },
-        { scale: 1, duration: 0.25, ease: 'back.out(2)' }
+    const activeBtn = dir === 1 ? nextButtonRef.current : prevButtonRef.current;
+    const activeArrow = dir === 1 ? nextArrowRef.current : prevArrowRef.current;
+
+    if (activeBtn) {
+      tl.fromTo(
+        activeBtn,
+        { scale: 0.9 },
+        { scale: 1, duration: 0.25, ease: 'back.out(2)' },
+        0
       );
     }
-    if (arrowRef.current) {
-      gsap.fromTo(
-        arrowRef.current,
-        { x: -4, opacity: 0.7 },
-        { x: 0, opacity: 1, duration: 0.25, ease: 'power2.out' }
+
+    if (activeArrow) {
+      tl.fromTo(
+        activeArrow,
+        { x: dir * -4, opacity: 0.7 },
+        { x: 0, opacity: 1, duration: 0.25, ease: 'power2.out' },
+        0
       );
     }
+
+    transitionTlRef.current = tl;
   }, [epoch]);
 
   useEffect(() => {
     startProgressAnimation();
     return () => {
       progressTweenRef.current?.kill();
+      transitionTlRef.current?.kill();
     };
   }, []);
 
   const handleMouseEnter = () => {
     isHoveredRef.current = true;
-    setIsPaused(true);
     progressTweenRef.current?.pause();
   };
 
   const handleMouseLeave = () => {
     isHoveredRef.current = false;
-    setIsPaused(false);
-    if (!isTransitioningRef.current) {
+    if (!isTransitioningRef.current && !isFocusedRef.current) {
       progressTweenRef.current?.resume();
     }
   };
 
+  const handleFocusCapture = () => {
+    isFocusedRef.current = true;
+    progressTweenRef.current?.pause();
+  };
+
+  const handleBlurCapture = (event: React.FocusEvent<HTMLDivElement>) => {
+    if (
+      event.relatedTarget instanceof Node &&
+      event.currentTarget.contains(event.relatedTarget)
+    ) {
+      return;
+    }
+    isFocusedRef.current = false;
+    if (!isTransitioningRef.current && !isHoveredRef.current) {
+      progressTweenRef.current?.resume();
+    }
+  };
+
+  const handlePrev = () => {
+    if (isTransitioningRef.current) return;
+    triggerStep(-1);
+  };
+
   const handleNext = () => {
     if (isTransitioningRef.current) return;
-    triggerAdvance();
+    triggerStep(1);
+  };
+
+  const markAvatarFailed = (id: number) => {
+    setFailedAvatars((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
   };
 
   return (
     <section
       ref={sectionRef}
       id="testimonials"
+      className="bg-[#FAF9F5] rounded-[28px] lg:rounded-[36px] p-8 sm:p-12 lg:p-14 xl:p-16 border border-black/6 overflow-x-clip"
     >
-      {/* Section Header */}
-      <div ref={headerRef} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-12">
-        <h2 className="lg:col-span-8 font-display text-3xl sm:text-4xl lg:text-[44px] font-semibold tracking-tight leading-[1.12] text-[#0B0C0E]">
-          What{' '}
-          <span className="inline-flex align-middle mx-1 w-14 h-9 rounded-full overflow-hidden border border-black/10">
-            <img
-              src={MEDIA_ASSETS.greenCourt}
-              alt="Tennis court"
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover will-change-transform"
-            />
-          </span>{' '}
-          people are honestly saying right now
-        </h2>
-
-        <div className="lg:col-span-4 lg:text-right">
-          <p className="text-xs font-semibold tracking-wide text-slate-600">
-            Testimonial
+      {/* Top Header */}
+      <div
+        ref={headerRef}
+        className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
+      >
+        <div className="lg:col-span-8">
+          <p className="text-xs font-medium text-slate-500">
+            What members say about us
           </p>
-          <p className="mt-1 text-sm text-slate-500">Verified Member Stories</p>
+          <h2 className="font-display text-3xl sm:text-4xl lg:text-[46px] font-semibold tracking-tight leading-[1.08] text-[#0B0C0E] mt-2">
+            Reviews from our athletes
+          </h2>
+          <p className="mt-4 text-sm sm:text-[15px] text-slate-500 leading-relaxed max-w-[440px]">
+            Join active members training across 14 partner courts and leagues.
+            From single-session coaching cues to weekend recovery clubs, every
+            review reflects real court time.
+          </p>
+        </div>
+
+        <div className="lg:col-span-4 flex lg:justify-end">
+          <div className="flex items-start gap-3 max-w-[260px]">
+            <span className="w-8 h-8 rounded-full bg-white border border-black/8 flex items-center justify-center shrink-0 text-[#0B0C0E]">
+              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+            </span>
+            <p className="text-xs text-slate-500 leading-snug">
+              <span className="font-semibold text-[#0B0C0E]">Verified Club</span>{' '}
+              feedback from tournament &amp; pickup sessions.
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Two-Column Card Split */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-        {/* Left Single Session Booking Card */}
-        <div className="lg:col-span-7 relative rounded-[28px] overflow-hidden min-h-[380px] text-white p-8 sm:p-10 flex flex-col justify-between">
-          <img
-            ref={racketImgRef}
-            src={MEDIA_ASSETS.racketSky}
-            alt="Tennis racket framing tennis balls against blue sky"
-            loading="lazy"
-            decoding="async"
-            referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-cover will-change-transform"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-black/35"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/25 to-black/80"
-          />
-
-          <div ref={leftCardHeaderRef} className="relative z-10 flex items-start justify-between gap-4 text-xs font-semibold text-white">
-            <div className="space-y-1">
-              <p>Professional Trainer · Court Gear Included</p>
-            </div>
-            <p className="tabular-nums tracking-wide uppercase">APR — MAY 2026</p>
-          </div>
-
-          <div ref={leftCardContentRef} className="relative z-10 my-auto py-8 text-center">
-            <h3 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight">
-              Single Session
-            </h3>
-            <p className="mt-2 text-sm text-white/90">
-              Individualized Training — Beginner to Competitive
-            </p>
-            <div className="mt-5 inline-flex items-baseline gap-1.5 bg-white text-[#0B0C0E] px-5 py-2.5 rounded-full shadow-sm">
-              <span className="font-display text-xl font-bold tabular-nums">$99</span>
-              <span className="text-xs text-slate-500">/ Session</span>
-            </div>
-          </div>
-
-          <div ref={leftCardFooterRef} className="relative z-10 flex items-center justify-between gap-4">
-            <span className="text-xs font-semibold tracking-wider uppercase text-white/90">
-              Full Game Pass
-            </span>
+      {/* 3-Column Asymmetric Review Stage */}
+      <div
+        ref={stageRef}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+        onFocusCapture={handleFocusCapture}
+        onBlurCapture={handleBlurCapture}
+        className="mt-14 lg:mt-20 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
+        data-testid="testimonial-stage"
+        data-active-author={current.author}
+      >
+        {/* Left Column: Prev Arrow + Previous Athlete Card */}
+        <div
+          ref={prevColRef}
+          className="lg:col-span-3 flex flex-col justify-between gap-6 order-2 lg:order-1"
+        >
+          <div className="flex justify-start lg:justify-end">
             <button
+              ref={prevButtonRef}
               type="button"
-              onClick={() => openBooking('Single Session ($99)')}
-              aria-label="Book Single Session"
-              className="w-12 h-12 rounded-full bg-white text-[#0B0C0E] flex items-center justify-center hover:bg-[#FF5400] hover:text-white transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              onClick={handlePrev}
+              aria-label="Previous testimonial"
+              className="w-11 h-11 rounded-full bg-[#FF5400] text-white flex items-center justify-center hover:bg-[#E04A00] transition-colors cursor-pointer shrink-0 shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B0C0E]"
             >
-              <ArrowUpRight className="w-5 h-5" aria-hidden="true" />
+              <ArrowLeft
+                ref={prevArrowRef}
+                className="w-4 h-4"
+                aria-hidden="true"
+              />
             </button>
           </div>
-        </div>
 
-        {/* Right Quote Card with Auto-play & FeaturesSection-style Transition */}
-        <div
-          ref={cardRef}
-          onMouseEnter={handleMouseEnter}
-          onMouseLeave={handleMouseLeave}
-          className="lg:col-span-5 bg-white rounded-[28px] p-8 sm:p-10 border border-black/6 flex flex-col justify-between min-h-[380px]"
-        >
-          <div>
-            <div className="flex items-center justify-between mb-8">
-              <p
-                data-testimonial-anim="counter"
-                className="text-xs font-semibold text-slate-500 tabular-nums"
-                data-testid="testimonial-counter"
-              >
-                {formatCounterRatio(activeIndex, TOTAL_TESTIMONIALS_DISPLAY, false)}
-              </p>
-              {isPaused && (
-                <span className="text-[11px] font-medium text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">
-                  Paused
+          <button
+            type="button"
+            onClick={handlePrev}
+            aria-label={`View previous review from ${prevItem.author}`}
+            className="w-full text-left bg-white rounded-[22px] p-4 sm:p-5 shadow-[0_14px_38px_rgba(11,12,14,0.06)] border border-black/5 hover:shadow-[0_18px_42px_rgba(11,12,14,0.1)] transition-shadow duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5400]"
+          >
+            <div className="w-16 h-16 rounded-xl overflow-hidden bg-slate-100 relative flex items-center justify-center">
+              {!failedAvatars[prevItem.id] ? (
+                <img
+                  data-testimonial-anim="prev-img"
+                  data-testimonial-zoom="prev"
+                  src={prevItem.avatar}
+                  alt={prevItem.author}
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  onError={() => markAvatarFailed(prevItem.id)}
+                  className="w-full h-full object-cover object-top will-change-transform"
+                />
+              ) : (
+                <span className="font-display text-sm font-semibold text-slate-600">
+                  {getInitials(prevItem.author)}
                 </span>
               )}
             </div>
 
+            <div className="mt-7 flex items-end justify-between gap-2">
+              <div data-testimonial-anim="prev-meta" className="min-w-0">
+                <p className="font-display text-sm font-semibold text-[#0B0C0E]">
+                  {prevItem.author}
+                </p>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  {prevItem.role}
+                </p>
+              </div>
+
+              <div
+                data-testimonial-anim="prev-rating"
+                className="text-right shrink-0"
+              >
+                <p className="text-[10px] text-slate-400 mb-0.5">Rating</p>
+                <div className="flex items-center gap-1 justify-end">
+                  <span className="text-xs font-bold text-[#0B0C0E] tabular-nums">
+                    {prevItem.rating.toFixed(1)}
+                  </span>
+                  <StarRow rating={prevItem.rating} sizeClass="w-2.5 h-2.5" />
+                </div>
+              </div>
+            </div>
+          </button>
+        </div>
+
+        {/* Center Feature: Active Portrait + Quote & Attribution */}
+        <div
+          ref={quoteColRef}
+          className="lg:col-span-6 order-1 lg:order-2 grid grid-cols-1 sm:grid-cols-12 gap-6 items-stretch"
+        >
+          <div className="sm:col-span-5 lg:col-span-5 relative rounded-[24px] overflow-hidden aspect-[3/4] sm:aspect-auto sm:min-h-[370px] bg-slate-200 flex items-center justify-center">
+            {!failedAvatars[current.id] ? (
+              <img
+                ref={centerImgRef}
+                data-testimonial-anim="center-img"
+                data-testimonial-zoom="center"
+                src={current.avatar}
+                alt={`${current.author} — ${current.role}`}
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onError={() => markAvatarFailed(current.id)}
+                className="w-full h-full object-cover object-top will-change-transform"
+              />
+            ) : (
+              <div className="w-full h-full bg-gradient-to-br from-slate-800 to-slate-900 text-white flex flex-col items-center justify-center p-6 text-center">
+                <span className="font-display text-3xl font-semibold">
+                  {getInitials(current.author)}
+                </span>
+                <span className="text-xs text-white/70 mt-2">
+                  {current.author}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="sm:col-span-7 lg:col-span-7 flex flex-col justify-between py-1">
             <blockquote
               data-testimonial-anim="quote"
-              className="font-display text-2xl sm:text-[26px] font-medium leading-[1.35] tracking-tight text-[#0B0C0E]"
+              className="font-display text-xl lg:text-[20px] font-medium leading-[1.44] tracking-tight text-[#0B0C0E]"
             >
               “{current.quote}”
             </blockquote>
 
-            <div
-              data-testimonial-anim="rating"
-              className="mt-6 flex items-center gap-2"
-            >
-              <div
-                className="flex items-center gap-0.5 text-[#FF5400]"
-                aria-label={`${current.rating} out of 5 stars`}
-              >
-                {[0, 1, 2, 3, 4].map((starIdx) => (
-                  <Star
-                    key={starIdx}
-                    className="w-4 h-4 fill-[#FF5400] text-[#FF5400]"
-                    aria-hidden="true"
-                  />
-                ))}
+            <div className="mt-8 pt-5 border-t border-black/8 flex items-end justify-between gap-3">
+              <div data-testimonial-anim="author" className="min-w-0">
+                <p className="font-display text-sm sm:text-base font-semibold text-[#0B0C0E]">
+                  {current.author}
+                </p>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  {current.role}
+                </p>
               </div>
-              <span className="text-xs font-semibold text-[#0B0C0E] tabular-nums ml-1">
-                {current.rating.toFixed(1)}
-              </span>
+
+              <span
+                aria-hidden="true"
+                className="w-px h-8 bg-black/8 shrink-0 hidden sm:block"
+              />
+
+              <div
+                data-testimonial-anim="rating"
+                className="text-right shrink-0"
+              >
+                <p className="text-[11px] text-slate-400 mb-1">Rating</p>
+                <div className="flex items-center gap-1.5 justify-end">
+                  <span className="text-xs sm:text-sm font-bold text-[#0B0C0E] tabular-nums">
+                    {current.rating.toFixed(1)}
+                  </span>
+                  <StarRow rating={current.rating} sizeClass="w-3 h-3" />
+                </div>
+              </div>
             </div>
           </div>
+        </div>
 
-          <div className="mt-10 pt-6 border-t border-black/8 flex items-center justify-between gap-4">
-            <div data-testimonial-anim="author">
-              <p className="font-display text-base font-semibold text-[#0B0C0E]">
-                {current.author}
-              </p>
-              <p className="text-xs text-slate-500 mt-0.5">{current.role}</p>
+        {/* Right Column: Next Athlete Dark Card + Auto-Advancing Next Arrow */}
+        <div
+          ref={nextCardWrapRef}
+          className="lg:col-span-3 flex flex-col justify-between gap-6 order-3"
+        >
+          <button
+            type="button"
+            onClick={handleNext}
+            aria-label={`View next review from ${nextItem.author}`}
+            className="relative w-full h-[200px] sm:h-[215px] rounded-[22px] overflow-hidden text-left group cursor-pointer bg-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5400]"
+          >
+            {!failedAvatars[nextItem.id] ? (
+              <img
+                ref={nextImgRef}
+                data-testimonial-anim="next-img"
+                data-testimonial-zoom="next"
+                src={nextItem.avatar}
+                alt={nextItem.author}
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onError={() => markAvatarFailed(nextItem.id)}
+                className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105 will-change-transform"
+              />
+            ) : (
+              <div className="absolute inset-0 bg-gradient-to-br from-slate-800 to-slate-950" />
+            )}
+
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/10"
+            />
+
+            <div className="relative z-10 h-full p-4 flex items-end justify-between gap-2 text-white">
+              <div data-testimonial-anim="next-meta" className="min-w-0">
+                <p className="font-display text-sm font-semibold text-white">
+                  {nextItem.author}
+                </p>
+                <p className="text-[10.5px] text-white/75 mt-0.5 leading-snug">
+                  {nextItem.role}
+                </p>
+              </div>
+
+              <div
+                data-testimonial-anim="next-rating"
+                className="text-right shrink-0"
+              >
+                <p className="text-[10px] text-white/75 mb-0.5">Rating</p>
+                <div className="flex items-center gap-1 justify-end">
+                  <span className="text-xs font-bold text-white tabular-nums">
+                    {nextItem.rating.toFixed(1)}
+                  </span>
+                  <StarRow rating={nextItem.rating} sizeClass="w-2.5 h-2.5" />
+                </div>
+              </div>
             </div>
+          </button>
 
-            {/* Next Button with Circular Progress Countdown */}
+          <div className="flex justify-end lg:justify-start">
             <div className="relative w-12 h-12 flex items-center justify-center shrink-0">
               <svg
                 className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none"
@@ -381,15 +572,17 @@ export function TestimonialsSection({ onOpenBooking }: TestimonialsSectionProps)
               </svg>
 
               <button
-                ref={buttonRef}
+                ref={nextButtonRef}
                 type="button"
                 onClick={handleNext}
-                onFocus={handleMouseEnter}
-                onBlur={handleMouseLeave}
                 aria-label="Next testimonial (auto-advancing)"
                 className="w-10 h-10 rounded-full bg-[#FF5400] text-white flex items-center justify-center hover:bg-[#E04A00] transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B0C0E]"
               >
-                <ArrowRight ref={arrowRef} className="w-4 h-4" aria-hidden="true" />
+                <ArrowRight
+                  ref={nextArrowRef}
+                  className="w-4 h-4"
+                  aria-hidden="true"
+                />
               </button>
             </div>
           </div>

@@ -6,12 +6,14 @@ import {
   filterProgramsByCategory,
   formatCounterRatio,
   formatTwoDigitIndex,
+  getTestimonialTriplet,
   resolveActivityDisplay,
   validateBookingForm,
 } from './grangerState';
 import {
   ACTIVITY_CHANNELS,
   FEATURE_PILLARS,
+  TESTIMONIALS,
   UPCOMING_PROGRAMS,
 } from './grangerData';
 
@@ -29,11 +31,11 @@ test('formatTwoDigitIndex and formatCounterRatio render expected strings', () =>
   assert.equal(formatCounterRatio(0, 20, false), '1/20');
 });
 
-test('filterProgramsByCategory filters virtual and tournament programs', () => {
-  const virtuals = filterProgramsByCategory(UPCOMING_PROGRAMS, 'virtual');
-  const tournaments = filterProgramsByCategory(UPCOMING_PROGRAMS, 'tournaments');
-  assert.equal(virtuals.length, 4);
-  assert.equal(tournaments.length, 4);
+test('filterProgramsByCategory filters knockout and league competitions', () => {
+  const knockouts = filterProgramsByCategory(UPCOMING_PROGRAMS, 'knockout');
+  const leagues = filterProgramsByCategory(UPCOMING_PROGRAMS, 'league');
+  assert.equal(knockouts.length, 4);
+  assert.equal(leagues.length, 4);
   assert.equal(filterProgramsByCategory(UPCOMING_PROGRAMS, 'all').length, 8);
 });
 
@@ -80,4 +82,15 @@ test('resolveActivityDisplay syncs pillar presets with activity channels', () =>
   assert.equal(synced.percentLabel, '93%');
   assert.equal(synced.summary, apparel.summary);
   assert.equal(synced.points.length, workout.points.length);
+});
+
+test('getTestimonialTriplet returns wrapped prev, current, and next items', () => {
+  const firstTriplet = getTestimonialTriplet(TESTIMONIALS, 0);
+  assert.equal(firstTriplet.current.author, 'Sofia Alvarez');
+  assert.equal(firstTriplet.prev.author, 'Devon Takahashi');
+  assert.equal(firstTriplet.next.author, 'Benedeta Chan');
+
+  const lastTriplet = getTestimonialTriplet(TESTIMONIALS, TESTIMONIALS.length - 1);
+  assert.equal(lastTriplet.current.author, 'Devon Takahashi');
+  assert.equal(lastTriplet.next.author, 'Sofia Alvarez');
 });
