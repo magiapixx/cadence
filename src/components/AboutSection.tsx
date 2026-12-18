@@ -105,7 +105,7 @@ export function AboutSection({ onOpenBooking }: AboutSectionProps) {
       className="bg-white rounded-[28px] lg:rounded-[36px] p-8 sm:p-14 lg:p-20 xl:p-24 border border-black/6 overflow-x-clip"
     >
       {/* Centered Editorial About Us Header */}
-      <div ref={headerRef} className="max-w-3xl mx-auto text-center mb-24 lg:mb-32">
+      <div ref={headerRef} className="max-w-3xl mx-auto text-center mb-8 sm:mb-14 lg:mb-20 xl:mb-24">
         <p className="text-[11px] font-semibold tracking-[0.18em] uppercase text-slate-500 mb-5">
           {ABOUT_CONTENT.kicker}
         </p>
