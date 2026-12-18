@@ -163,3 +163,24 @@ export function getTestimonialTriplet<T>(
     next: items[nextIdx],
   };
 }
+
+export interface ParsedStatMetric {
+  target: number;
+  suffix: string;
+}
+
+export function parseStatMetric(raw: string): ParsedStatMetric {
+  const match = raw.trim().match(/^(\d+)(.*)$/);
+  if (!match) {
+    return { target: 0, suffix: raw };
+  }
+  return {
+    target: Number.parseInt(match[1], 10),
+    suffix: match[2],
+  };
+}
+
+export function formatAnimatedStat(value: number, suffix: string): string {
+  const clamped = Math.max(0, Math.round(value));
+  return `${clamped}${suffix}`;
+}

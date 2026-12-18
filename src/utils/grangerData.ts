@@ -192,8 +192,124 @@ export const UPCOMING_PROGRAMS: ProgramItem[] = [
   },
 ];
 
+export interface SportDiscipline {
+  id: number;
+  name: string;
+  coachHeadline: string;
+  formatDetails: string;
+  venueLabel: string;
+  partnerTitle: string;
+  location: string;
+  entryBadge: string;
+  entryLabel: string;
+  scheduleInfo: string;
+  image: string;
+  ctaLabel: string;
+}
+
+export const SPORT_DISCIPLINES: SportDiscipline[] = [
+  {
+    id: 1,
+    name: 'Running',
+    coachHeadline: 'Sunrise pace groups, tempo intervals, and scenic weekend distance loops.',
+    formatDetails: 'All Pace Levels · Community Pacers & Guided Warmups',
+    venueLabel: 'Running · Road & Track',
+    partnerTitle: 'Cadence Run Crew',
+    location: 'Waterfront Loop · Weekly Schedule',
+    entryBadge: 'Weekly',
+    entryLabel: 'Pace Groups',
+    scheduleInfo: '5K · 10K · Tempo Sessions',
+    image: MEDIA_ASSETS.coastalRun,
+    ctaLabel: 'EXPLORE SPORTS',
+  },
+  {
+    id: 2,
+    name: 'Cycling',
+    coachHeadline: 'Social no-drop pelotons and cadence-matched climbs with coffee stops.',
+    formatDetails: 'Road & Gravel Groups · Guided Draft Formations',
+    venueLabel: 'Cycling · City & Coast',
+    partnerTitle: 'Cadence Peloton',
+    location: 'Coastal Greenway · Morning Rides',
+    entryBadge: 'Weekly',
+    entryLabel: 'Group Rides',
+    scheduleInfo: '30K · 60K · Coffee Cruise',
+    image: '/src/assets/images/nyc_track_sprint_1797570990959.jpg',
+    ctaLabel: 'EXPLORE SPORTS',
+  },
+  {
+    id: 3,
+    name: 'Badminton',
+    coachHeadline: 'Fast-paced doubles rotations, footwork drills, and friendly ladder matches.',
+    formatDetails: 'Indoor Courts · Shuttlecocks & Rotation Boards Included',
+    venueLabel: 'Badminton · Indoor Court',
+    partnerTitle: 'Rally Shuttle Club',
+    location: 'Eastside Sports Hall · Evening Play',
+    entryBadge: 'Open',
+    entryLabel: 'Court Rotation',
+    scheduleInfo: 'Singles & Doubles · All Levels',
+    image: MEDIA_ASSETS.greenCourt,
+    ctaLabel: 'EXPLORE SPORTS',
+  },
+  {
+    id: 4,
+    name: 'Basketball',
+    coachHeadline: 'Full-court runs and 3×3 hardwood conferences with structured rotations.',
+    formatDetails: 'Outdoor & Indoor Hoops · Team & Free-Agent Pools',
+    venueLabel: 'Basketball · 3×3 & 5v5',
+    partnerTitle: 'Harbor Rim Crew',
+    location: 'Harbor Pier Courts · Twilight Runs',
+    entryBadge: 'Weekly',
+    entryLabel: 'Open Runs',
+    scheduleInfo: '3×3 Brackets · Pickup Sessions',
+    image: MEDIA_ASSETS.hoopSky,
+    ctaLabel: 'EXPLORE SPORTS',
+  },
+  {
+    id: 5,
+    name: 'Football',
+    coachHeadline: 'High-tempo 5v5 and 7v7 evening turf matches built for team chemistry.',
+    formatDetails: 'Floodlit Turf Pitches · Balanced Squad Mixing',
+    venueLabel: 'Football · Small-Sided Turf',
+    partnerTitle: 'Metro Turf Collective',
+    location: 'Emerald Urban Pitch · Night Sessions',
+    entryBadge: 'Weekly',
+    entryLabel: 'Turf Nights',
+    scheduleInfo: '5v5 & 7v7 · Open Registration',
+    image: MEDIA_ASSETS.futsalTurf,
+    ctaLabel: 'EXPLORE SPORTS',
+  },
+  {
+    id: 6,
+    name: 'Tennis',
+    coachHeadline: 'Baseline rallies, match-play ladders, and technique clinics on clay & hardcourt.',
+    formatDetails: 'Level-Matched Partners · Morning & Twilight Courts',
+    venueLabel: 'Tennis · Singles & Doubles',
+    partnerTitle: 'Baseline Tennis Club',
+    location: 'Club Clay Courts · Open Sessions',
+    entryBadge: 'Weekly',
+    entryLabel: 'Court Ladder',
+    scheduleInfo: 'Rally Clinics · Social Sets',
+    image: MEDIA_ASSETS.clayCourt,
+    ctaLabel: 'EXPLORE SPORTS',
+  },
+  {
+    id: 7,
+    name: 'Poundfit',
+    coachHeadline: 'High-energy rhythm conditioning combining cardio beats, core work, and movement.',
+    formatDetails: 'Ripstix Provided · Outdoor Deck & Studio Sessions',
+    venueLabel: 'Poundfit · Rhythm Conditioning',
+    partnerTitle: 'Cadence Beat Studio',
+    location: 'Open-Air Pavilion · Group Sessions',
+    entryBadge: 'Weekly',
+    entryLabel: 'Group Class',
+    scheduleInfo: '45 Min · Full-Body Cardio',
+    image: MEDIA_ASSETS.eventAthletics,
+    ctaLabel: 'EXPLORE SPORTS',
+  },
+];
+
 export interface ActivityChannel {
-  id: 'walking' | 'running' | 'workout';
+  id: 'morning-run' | 'community-ride' | 'group-sports';
   label: string;
   calories: number;
   totalCalories: string;
@@ -204,30 +320,30 @@ export interface ActivityChannel {
 
 export const ACTIVITY_CHANNELS: ActivityChannel[] = [
   {
-    id: 'walking',
-    label: 'Walking',
-    calories: 127,
+    id: 'morning-run',
+    label: 'Morning Run',
+    calories: 386,
     totalCalories: '2.780',
     percentLabel: '87%',
-    summary: 'You improved overall well-being',
+    summary: "There's always something happening at Cadence.",
     points: [32, 38, 28, 44, 52, 41, 63, 72],
   },
   {
-    id: 'running',
-    label: 'Running',
-    calories: 386,
+    id: 'community-ride',
+    label: 'Community Ride',
+    calories: 420,
     totalCalories: '3.140',
     percentLabel: '92%',
-    summary: 'Peak aerobic pace across 5 sessions',
+    summary: 'Social group pace across waterfront loops',
     points: [24, 42, 48, 55, 49, 68, 76, 84],
   },
   {
-    id: 'workout',
-    label: 'Workout',
+    id: 'group-sports',
+    label: 'Group Sports Sessions',
     calories: 249,
     totalCalories: '2.950',
     percentLabel: '89%',
-    summary: 'Consistent strength & court agility',
+    summary: 'Weekly pickup courts, drills, and team play',
     points: [28, 35, 46, 40, 62, 58, 70, 79],
   },
 ];
@@ -237,7 +353,7 @@ export interface FeaturePillar {
   title: string;
   subtitle: string;
   detail: string;
-  defaultChannel: 'walking' | 'running' | 'workout';
+  defaultChannel: 'morning-run' | 'community-ride' | 'group-sports';
   percentOffset: number;
   calorieBonus: number;
   summary: string;
@@ -246,36 +362,36 @@ export interface FeaturePillar {
 
 export const FEATURE_PILLARS: FeaturePillar[] = [
   {
-    id: 'telemetry',
-    title: 'Court Telemetry',
-    subtitle: 'Record activities to boost your performance.',
-    detail: 'Guided Coaching Engine',
-    defaultChannel: 'walking',
+    id: 'morning-run',
+    title: 'Morning Run',
+    subtitle: "Make movement part of your lifestyle. There's always something happening at Cadence.",
+    detail: 'Weekly Community Activity',
+    defaultChannel: 'morning-run',
     percentOffset: 0,
     calorieBonus: 0,
     summary: '',
     curveBias: [0, 0, 0, 0, 0, 0, 0, 0],
   },
   {
-    id: 'milestones',
-    title: 'Streak Milestones',
-    subtitle: 'Earn court credits for every three consecutive sessions.',
-    detail: 'Verified Weekly Streaks',
-    defaultChannel: 'running',
+    id: 'community-ride',
+    title: 'Community Ride',
+    subtitle: "Make movement part of your lifestyle. There's always something happening at Cadence.",
+    detail: 'Weekly Community Activity',
+    defaultChannel: 'community-ride',
     percentOffset: 4,
     calorieBonus: 480,
-    summary: '3 consecutive court sessions unlocked',
+    summary: 'Weekend peloton & coffee social ride',
     curveBias: [1, -8, 0, 1, 16, 4, 5, 6],
   },
   {
-    id: 'apparel',
-    title: 'Match Apparel',
-    subtitle: 'Sync kit sizing & seasonal gear drops automatically.',
-    detail: 'Member Kit Priority',
-    defaultChannel: 'workout',
+    id: 'group-sports',
+    title: 'Group Sports Sessions',
+    subtitle: "Make movement part of your lifestyle. There's always something happening at Cadence.",
+    detail: 'Weekly Community Activity',
+    defaultChannel: 'group-sports',
     percentOffset: 4,
     calorieBonus: 290,
-    summary: 'Kit airflow & thermal pacing active',
+    summary: 'Basketball, tennis & turf pickup nights',
     curveBias: [10, 17, 1, 24, -2, 16, 1, 7],
   },
 ];

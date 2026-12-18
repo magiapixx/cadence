@@ -1,7 +1,12 @@
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ABOUT_CONTENT } from '../utils/grangerData';
+import { formatAnimatedStat, parseStatMetric } from '../utils/grangerState';
 import { useSectionAppear } from '../utils/useSectionAppear';
 import { requestBooking } from '../utils/siteEvents';
+
+gsap.registerPlugin(ScrollTrigger);
 
 function BasketballIcon({ className = 'w-5 h-5' }: { className?: string }) {
   return (
@@ -84,6 +89,10 @@ export function AboutSection({ onOpenBooking }: AboutSectionProps) {
   const leftStatCardRef = useRef<HTMLDivElement | null>(null);
   const centerCardRef = useRef<HTMLDivElement | null>(null);
   const rightColRef = useRef<HTMLDivElement | null>(null);
+  const leftStatNumRef = useRef<HTMLParagraphElement | null>(null);
+  const centerStatNumRef = useRef<HTMLParagraphElement | null>(null);
+  const rightStatNumRef = useRef<HTMLParagraphElement | null>(null);
+  const darkBarNumRef = useRef<HTMLParagraphElement | null>(null);
 
   useSectionAppear({
     sectionRef,
@@ -97,6 +106,67 @@ export function AboutSection({ onOpenBooking }: AboutSectionProps) {
     ],
     start: 'top 82%',
   });
+
+  useLayoutEffect(() => {
+    const sectionEl = sectionRef.current;
+    if (!sectionEl) return;
+
+    const statItems = [
+      { el: leftStatNumRef.current, raw: ABOUT_CONTENT.leftStatValue },
+      { el: centerStatNumRef.current, raw: ABOUT_CONTENT.centerStatValue },
+      { el: rightStatNumRef.current, raw: ABOUT_CONTENT.limeStatValue },
+      { el: darkBarNumRef.current, raw: ABOUT_CONTENT.darkBarValue },
+    ].filter((item): item is { el: HTMLParagraphElement; raw: string } => Boolean(item.el));
+
+    if (!statItems.length) return;
+
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+
+    if (prefersReducedMotion) {
+      statItems.forEach(({ el, raw }) => {
+        el.textContent = raw;
+      });
+      return;
+    }
+
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: sectionEl,
+          start: 'top 82%',
+          once: true,
+        },
+      });
+
+      statItems.forEach(({ el, raw }, index) => {
+        const { target, suffix } = parseStatMetric(raw);
+        const counter = { value: 0 };
+        el.textContent = formatAnimatedStat(0, suffix);
+
+        tl.to(
+          counter,
+          {
+            value: target,
+            duration: 2.5,
+            ease: 'power2.out',
+            onUpdate: () => {
+              el.textContent = formatAnimatedStat(counter.value, suffix);
+            },
+            onComplete: () => {
+              el.textContent = raw;
+            },
+          },
+          0.35 + index * 0.14
+        );
+      });
+    }, sectionEl);
+
+    return () => {
+      ctx.revert();
+    };
+  }, []);
 
   return (
     <section
@@ -168,7 +238,11 @@ export function AboutSection({ onOpenBooking }: AboutSectionProps) {
             ref={leftStatCardRef}
             className="relative z-10 bg-white rounded-[18px] p-5 sm:p-6 shadow-[0_14px_34px_rgba(11,12,14,0.12)]"
           >
-            <p className="font-display text-4xl font-semibold tracking-tight text-[#0B0C0E] tabular-nums">
+            <p
+              ref={leftStatNumRef}
+              data-testid="about-stat-left"
+              className="font-display text-4xl font-semibold tracking-tight text-[#0B0C0E] tabular-nums"
+            >
               {ABOUT_CONTENT.leftStatValue}
             </p>
             <p className="mt-2 text-xs text-slate-500 leading-relaxed">
@@ -186,7 +260,11 @@ export function AboutSection({ onOpenBooking }: AboutSectionProps) {
             <p className="text-xs font-medium text-slate-500">
               {ABOUT_CONTENT.centerStatLabel}
             </p>
-            <p className="mt-2 font-display text-4xl sm:text-[44px] font-semibold tracking-tight text-[#0B0C0E] tabular-nums leading-none">
+            <p
+              ref={centerStatNumRef}
+              data-testid="about-stat-center"
+              className="mt-2 font-display text-4xl sm:text-[44px] font-semibold tracking-tight text-[#0B0C0E] tabular-nums leading-none"
+            >
               {ABOUT_CONTENT.centerStatValue}
             </p>
           </div>
@@ -221,7 +299,11 @@ export function AboutSection({ onOpenBooking }: AboutSectionProps) {
               <p className="text-xs font-medium text-white/85">
                 {ABOUT_CONTENT.limeStatLabel}
               </p>
-              <p className="mt-2 font-display text-4xl sm:text-[44px] font-semibold tracking-tight tabular-nums leading-none">
+              <p
+                ref={rightStatNumRef}
+                data-testid="about-stat-orange"
+                className="mt-2 font-display text-4xl sm:text-[44px] font-semibold tracking-tight tabular-nums leading-none"
+              >
                 {ABOUT_CONTENT.limeStatValue}
               </p>
             </div>
@@ -235,7 +317,11 @@ export function AboutSection({ onOpenBooking }: AboutSectionProps) {
             <p className="text-xs font-medium text-white/80">
               {ABOUT_CONTENT.darkBarLabel}
             </p>
-            <p className="font-display text-3xl sm:text-[34px] font-semibold tracking-tight tabular-nums leading-none">
+            <p
+              ref={darkBarNumRef}
+              data-testid="about-stat-dark"
+              className="font-display text-3xl sm:text-[34px] font-semibold tracking-tight tabular-nums leading-none"
+            >
               {ABOUT_CONTENT.darkBarValue}
             </p>
           </div>

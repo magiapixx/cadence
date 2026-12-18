@@ -86,6 +86,7 @@ export function BenefitSection({ onOpenBooking }: BenefitSectionProps) {
           <div className="bg-white rounded-[24px] p-6 sm:p-7 border border-black/6">
             {BENEFIT_ACCORDION.map((item, idx) => {
               const isOpen = openAccordionId === item.id;
+              const panelId = `benefit-panel-${item.id}`;
               return (
                 <div
                   key={item.id}
@@ -94,6 +95,7 @@ export function BenefitSection({ onOpenBooking }: BenefitSectionProps) {
                   <button
                     type="button"
                     aria-expanded={isOpen}
+                    aria-controls={panelId}
                     onClick={() =>
                       setOpenAccordionId(isOpen ? '' : item.id)
                     }
@@ -102,21 +104,40 @@ export function BenefitSection({ onOpenBooking }: BenefitSectionProps) {
                     <span className="font-display text-lg font-semibold text-[#0B0C0E] group-hover:text-[#FF5400] transition-colors">
                       {item.title}
                     </span>
-                    <span className="w-8 h-8 rounded-full flex items-center justify-center text-slate-700 group-hover:bg-slate-100 transition-colors shrink-0">
-                      {isOpen ? (
-                        <Minus className="w-4 h-4" aria-hidden="true" />
-                      ) : (
-                        <Plus className="w-4 h-4" aria-hidden="true" />
-                      )}
+                    <span className="relative w-8 h-8 rounded-full flex items-center justify-center text-slate-700 group-hover:bg-slate-100 transition-colors shrink-0">
+                      <Plus
+                        className={`w-4 h-4 transition-all duration-300 ease-out motion-reduce:transition-none ${
+                          isOpen ? 'opacity-0 rotate-90 scale-75' : 'opacity-100 rotate-0 scale-100'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <Minus
+                        className={`w-4 h-4 absolute transition-all duration-300 ease-out motion-reduce:transition-none ${
+                          isOpen ? 'opacity-100 rotate-0 scale-100' : 'opacity-0 -rotate-90 scale-75'
+                        }`}
+                        aria-hidden="true"
+                      />
                     </span>
                   </button>
 
-                  {isOpen && (
-                    <div className="mt-2.5 pr-8 text-sm text-slate-600 leading-relaxed space-y-1">
-                      <p>{item.content}</p>
-                      <p className="text-xs font-medium text-slate-500">{item.detail}</p>
+                  <div
+                    id={panelId}
+                    aria-hidden={!isOpen}
+                    className={`grid transition-[grid-template-rows,opacity] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                      isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <div
+                        className={`pt-2.5 pr-8 text-sm text-slate-600 leading-relaxed space-y-1 transition-transform duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                          isOpen ? 'translate-y-0' : '-translate-y-2'
+                        }`}
+                      >
+                        <p>{item.content}</p>
+                        <p className="text-xs font-medium text-slate-500">{item.detail}</p>
+                      </div>
                     </div>
-                  )}
+                  </div>
                 </div>
               );
             })}

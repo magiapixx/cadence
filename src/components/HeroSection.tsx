@@ -220,7 +220,7 @@ export function HeroSection({ onNavigate, onOpenBooking }: HeroSectionProps) {
 
       {/* Top Navigation Bar — delayed appearance */}
       <div className="relative z-20 w-full max-w-[1600px] mx-auto px-5 sm:px-10 lg:px-14 xl:px-16">
-        <header ref={headerRef} className="flex items-center justify-between gap-8 pt-6 pb-5 border-b border-white/15">
+        <header ref={headerRef} className="flex items-center justify-between gap-3 sm:gap-8 pt-6 pb-5">
           <a
             href="#top"
             onClick={(e) => {
@@ -278,13 +278,13 @@ export function HeroSection({ onNavigate, onOpenBooking }: HeroSectionProps) {
             </a>
           </nav>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
             <button
               type="button"
-              onClick={() => openBooking('Get in Touch')}
-              className="px-5 py-2.5 rounded-full bg-[#FF5400] text-white text-xs font-semibold tracking-tight hover:bg-[#E04A00] transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              onClick={() => openBooking('Join the Community')}
+              className="px-4 sm:px-5 py-2.5 rounded-full bg-[#FF5400] text-white text-[11px] sm:text-xs font-semibold tracking-[0.04em] hover:bg-[#E04A00] transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
-              Get in Touch
+              JOIN THE COMMUNITY
             </button>
 
             <button
@@ -339,13 +339,16 @@ export function HeroSection({ onNavigate, onOpenBooking }: HeroSectionProps) {
       </div>
 
       {/* Mid Hero Statement — delayed appearance */}
-      <div ref={heroContentRef} className="relative z-10 top-4 sm:top-6 w-full max-w-[1600px] mx-auto px-5 sm:px-10 lg:px-14 xl:px-16 my-auto py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div className="max-w-xl pt-7">
+      <div ref={heroContentRef} className="relative z-10 w-full max-w-[1600px] mx-auto px-5 sm:px-10 lg:px-14 xl:px-16 my-auto py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <div className="max-w-xl">
           <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-semibold leading-[1.06] tracking-tight text-white">
-            The Biggest Sports Community in N.Y
+            Find Your Pace. Build Your Tribe.
           </h1>
-          <p className="mt-4 text-sm sm:text-base text-white/95 leading-relaxed max-w-md">
-            Join New York athletes across neighborhood courts, competitive leagues, and weekly runs.
+          <p className="mt-4 font-display text-lg sm:text-xl font-medium text-white tracking-tight">
+            A community for every move.
+          </p>
+          <p className="mt-2.5 text-sm sm:text-base text-white/90 leading-relaxed max-w-md">
+            Discover your sport, meet like-minded people, and grow together through movement.
           </p>
         </div>
       </div>

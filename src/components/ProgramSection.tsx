@@ -2,10 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowLeft, ArrowRight, MapPin, Radio, Ticket } from 'lucide-react';
-import { UPCOMING_PROGRAMS, type ProgramCategory } from '../utils/grangerData';
+import { SPORT_DISCIPLINES } from '../utils/grangerData';
 import {
   cycleIndex,
-  filterProgramsByCategory,
   formatTwoDigitIndex,
 } from '../utils/grangerState';
 import { requestBooking } from '../utils/siteEvents';
@@ -22,7 +21,6 @@ interface ProgramSectionProps {
 
 export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
   const openBooking = onOpenBooking ?? requestBooking;
-  const [activeCategory, setActiveCategory] = useState<ProgramCategory | 'all'>('all');
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [transitionEpoch, setTransitionEpoch] = useState<number>(0);
 
@@ -48,11 +46,11 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
   const isHoveredRef = useRef<boolean>(false);
   const isFocusedRef = useRef<boolean>(false);
 
-  const visiblePrograms = filterProgramsByCategory(UPCOMING_PROGRAMS, activeCategory);
-  const safeIndex = activeIndex % Math.max(visiblePrograms.length, 1);
-  const currentProgram = visiblePrograms[safeIndex] ?? UPCOMING_PROGRAMS[0];
-  const visibleCountRef = useRef<number>(visiblePrograms.length);
-  visibleCountRef.current = visiblePrograms.length;
+  const visibleSports = SPORT_DISCIPLINES;
+  const safeIndex = activeIndex % Math.max(visibleSports.length, 1);
+  const currentSport = visibleSports[safeIndex] ?? SPORT_DISCIPLINES[0];
+  const visibleCountRef = useRef<number>(visibleSports.length);
+  visibleCountRef.current = visibleSports.length;
   const animateSwitchRef = useRef<(delta: 1 | -1) => void>(() => {});
 
   useEffect(() => {
@@ -284,17 +282,14 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
     return () => {
       progressTweenRef.current?.kill();
     };
-  }, [activeCategory]);
+  }, []);
 
-  const animateSwitch = (delta: 1 | -1) => {
-    const total = visiblePrograms.length;
-    if (total <= 1) return;
+  const animateToIndex = (nextIdx: number, dir: 1 | -1) => {
+    const total = visibleSports.length;
+    if (total <= 1 || nextIdx === safeIndex) return;
 
-    directionRef.current = delta;
+    directionRef.current = dir;
     progressTweenRef.current?.kill();
-
-    const baseIndex = pendingIndexRef.current !== null ? pendingIndexRef.current : safeIndex;
-    const nextIdx = cycleIndex(baseIndex, delta, total);
     pendingIndexRef.current = nextIdx;
 
     const prefersReducedMotion = window.matchMedia(
@@ -335,7 +330,7 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
 
     tl.to(targets, {
       opacity: 0,
-      x: delta * -18,
+      x: dir * -18,
       scale: 0.98,
       duration: 0.18,
       stagger: 0.025,
@@ -345,20 +340,22 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
     transitionTlRef.current = tl;
   };
 
+  const animateSwitch = (delta: 1 | -1) => {
+    const total = visibleSports.length;
+    if (total <= 1) return;
+
+    const baseIndex = pendingIndexRef.current !== null ? pendingIndexRef.current : safeIndex;
+    const nextIdx = cycleIndex(baseIndex, delta, total);
+    animateToIndex(nextIdx, delta);
+  };
+
   animateSwitchRef.current = animateSwitch;
 
-  const handleCategoryChange = (cat: ProgramCategory) => {
-    progressTweenRef.current?.kill();
-    transitionTlRef.current?.kill();
-    pendingIndexRef.current = null;
-    isTransitioningOutRef.current = false;
-    if (sectionRef.current) {
-      const targets = sectionRef.current.querySelectorAll<HTMLElement>('[data-program-anim]');
-      gsap.killTweensOf(targets);
-      gsap.set(targets, { opacity: 1, x: 0, scale: 1, clearProps: 'transform' });
-    }
-    setActiveCategory((prev) => (prev === cat ? 'all' : cat));
-    setActiveIndex(0);
+  const handleSportSelect = (idx: number) => {
+    const currentEffective = pendingIndexRef.current !== null ? pendingIndexRef.current : safeIndex;
+    if (idx === currentEffective) return;
+    const dir: 1 | -1 = idx > currentEffective ? 1 : -1;
+    animateToIndex(idx, dir);
   };
 
   const handleMouseEnter = () => {
@@ -405,61 +402,55 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
       id="program"
       className="bg-white rounded-[28px] lg:rounded-[36px] p-8 sm:p-14 lg:p-20 xl:p-24 border border-black/6 overflow-x-clip"
     >
-      {/* Top Row: Filter Buttons & Kicker */}
+      {/* Top Row: Sport Selector Pills & Kicker */}
       <div ref={topRowRef} className="flex flex-wrap items-center justify-between gap-6 mb-12 lg:mb-14">
-        <div className="flex flex-wrap items-center gap-2.5" role="group" aria-label="Competition formats">
-          <button
-            type="button"
-            aria-pressed={activeCategory === 'knockout'}
-            onClick={() => handleCategoryChange('knockout')}
-            className={`px-4 py-2 rounded-full text-xs font-medium transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5400] ${
-              activeCategory === 'knockout'
-                ? 'bg-[#0B0C0E] text-white'
-                : 'bg-[#F5F6F8] text-slate-700 hover:bg-slate-200/70'
-            }`}
-          >
-            Knockout Brackets
-          </button>
-          <button
-            type="button"
-            aria-pressed={activeCategory === 'league'}
-            onClick={() => handleCategoryChange('league')}
-            className={`px-4 py-2 rounded-full text-xs font-medium transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5400] ${
-              activeCategory === 'league'
-                ? 'bg-[#0B0C0E] text-white'
-                : 'bg-[#F5F6F8] text-slate-700 hover:bg-slate-200/70'
-            }`}
-          >
-            League Circuits
-          </button>
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Find your sport list">
+          {visibleSports.map((sport, idx) => {
+            const isSelected = idx === safeIndex;
+            return (
+              <button
+                key={sport.id}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => handleSportSelect(idx)}
+                className={`px-4 py-2 rounded-full text-xs font-medium transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5400] ${
+                  isSelected
+                    ? 'bg-[#0B0C0E] text-white'
+                    : 'bg-[#F5F6F8] text-slate-700 hover:bg-slate-200/70'
+                }`}
+              >
+                {sport.name}
+              </button>
+            );
+          })}
         </div>
 
-        <p className="text-xs font-semibold tracking-wide text-slate-600">
-          Sports Competitions
+        <p className="text-xs font-semibold tracking-wide text-slate-600 whitespace-nowrap">
+          02 — FIND YOUR SPORT
         </p>
       </div>
 
       {/* Headline Row */}
       <div ref={headlineRowRef} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-14 lg:mb-16">
         <h2 className="lg:col-span-8 font-display text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-tight leading-[1.12] text-[#0B0C0E]">
-          Compete in{' '}
+          Move Your Way{' '}
           <span
             data-program-anim="pill"
             className="inline-flex align-middle mx-1 w-14 h-9 rounded-full overflow-hidden border border-black/10"
           >
             <img
-              src={currentProgram.image}
-              alt={currentProgram.partnerTitle}
+              src={currentSport.image}
+              alt={currentSport.name}
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover will-change-transform"
             />
           </span>{' '}
-          curated sports competitions.
+          across every sport you love.
         </h2>
-        <p className="lg:col-span-4 text-sm sm:text-base text-slate-600 leading-relaxed lg:text-right max-w-[290px] lg:ml-auto">
-          Choose your division, lock in your entry pass, and take the court.
+        <p className="lg:col-span-4 text-sm sm:text-base text-slate-600 leading-relaxed lg:text-right max-w-[340px] lg:ml-auto">
+          One community. Different ways to move. Find the sport that moves you.
         </p>
       </div>
 
@@ -483,11 +474,11 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
                 {formatTwoDigitIndex(safeIndex)}
               </span>
               <span className="text-lg font-medium text-slate-400">
-                /{visiblePrograms.length}
+                /{visibleSports.length}
               </span>
             </div>
             <p className="mt-2 text-sm text-slate-500">
-              Competition Format
+              {currentSport.name}
             </p>
           </div>
 
@@ -496,7 +487,7 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
               ref={prevButtonRef}
               type="button"
               onClick={handlePrev}
-              aria-label="Previous competition"
+              aria-label="Previous sport"
               className="w-11 h-11 rounded-full border border-black/12 bg-white text-[#0B0C0E] flex items-center justify-center hover:bg-slate-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5400]"
             >
               <ArrowLeft ref={prevArrowRef} className="w-4 h-4" aria-hidden="true" />
@@ -537,7 +528,7 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
                 ref={nextButtonRef}
                 type="button"
                 onClick={handleNext}
-                aria-label="Next competition (auto-advancing)"
+                aria-label="Next sport (auto-advancing)"
                 className="w-10 h-10 rounded-full bg-[#FF5400] text-white flex items-center justify-center hover:bg-[#E04A00] transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B0C0E]"
               >
                 <ArrowRight ref={nextArrowRef} className="w-4 h-4" aria-hidden="true" />
@@ -548,7 +539,7 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
 
         {/* Equal-Width 9:12 Showcase Cards */}
         <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-6 lg:gap-8 items-stretch">
-          {/* Middle Dark Coach Card */}
+          {/* Middle Dark Sport Card */}
           <div
             ref={coachCardRef}
             data-program-anim="coach-card"
@@ -557,10 +548,10 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
           >
             <div className="space-y-4" data-coach-card-reveal>
               <p className="font-display text-2xl font-medium leading-[1.28] tracking-tight">
-                {currentProgram.coachHeadline}
+                {currentSport.coachHeadline}
               </p>
               <p className="text-xs text-white/60 leading-relaxed">
-                {currentProgram.formatDetails}
+                {currentSport.formatDetails}
               </p>
             </div>
 
@@ -570,15 +561,15 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
             >
               <span className="inline-flex items-center gap-2 text-xs font-medium text-white/80 whitespace-nowrap">
                 <Radio className="w-3.5 h-3.5 text-[#FF5400]" aria-hidden="true" />
-                Open Registration
+                {currentSport.name}
               </span>
               <button
                 type="button"
-                onClick={() => openBooking(`${currentProgram.partnerTitle} (${currentProgram.entryPrice})`)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-white/25 text-xs font-medium text-white hover:bg-white hover:text-[#09090B] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                onClick={() => openBooking(`Explore Sports — ${currentSport.name}`)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FF5400] text-xs font-semibold text-white hover:bg-[#E04A00] transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                <Ticket className="w-3 h-3" aria-hidden="true" />
-                {currentProgram.ctaLabel}
+                <Ticket className="w-3.5 h-3.5" aria-hidden="true" />
+                {currentSport.ctaLabel}
               </button>
             </div>
           </div>
@@ -590,8 +581,8 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
           >
             <img
               ref={venueImgRef}
-              src={currentProgram.image}
-              alt={`${currentProgram.partnerTitle} venue`}
+              src={currentSport.image}
+              alt={`${currentSport.partnerTitle} venue`}
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
@@ -609,26 +600,26 @@ export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
             >
               <div className="flex items-start justify-between gap-4">
                 <span className="text-xs font-semibold tracking-wide text-white/90">
-                  {currentProgram.venueLabel}
+                  {currentSport.venueLabel}
                 </span>
                 <div className="bg-white/95 text-[#0B0C0E] rounded-xl px-3.5 py-2 text-right">
                   <p className="font-display text-lg font-bold leading-none tabular-nums">
-                    {currentProgram.entryPrice}
+                    {currentSport.entryBadge}
                   </p>
-                  <p className="text-[11px] text-slate-500 mt-1">{currentProgram.entryLabel}</p>
+                  <p className="text-[11px] text-slate-500 mt-1">{currentSport.entryLabel}</p>
                 </div>
               </div>
 
               <div>
                 <p className="text-xs text-white/85 tabular-nums mb-1">
-                  {currentProgram.bracketInfo}
+                  {currentSport.scheduleInfo}
                 </p>
                 <h3 className="font-display text-2xl font-semibold tracking-tight leading-tight">
-                  {currentProgram.partnerTitle}
+                  {currentSport.partnerTitle}
                 </h3>
                 <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-white/80">
                   <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-                  {currentProgram.location}
+                  {currentSport.location}
                 </p>
               </div>
             </div>

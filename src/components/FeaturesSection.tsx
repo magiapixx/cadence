@@ -2,9 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import {
   ArrowUpRight,
-  Award,
+  Bike,
   Dumbbell,
-  Shirt,
+  Footprints,
 } from 'lucide-react';
 import {
   ACTIVITY_CHANNELS,
@@ -19,19 +19,21 @@ interface FeaturesSectionProps {
   onOpenBooking?: (contextLabel: string) => void;
 }
 
-const PILLAR_ICONS = [Dumbbell, Shirt, Award];
+const PILLAR_ICONS = [Footprints, Bike, Dumbbell];
 const AUTO_PILLAR_DURATION = 4.2;
+
+type ActivityChannelId = 'morning-run' | 'community-ride' | 'group-sports';
 
 interface PendingSwitchState {
   pillarId: string;
-  channelId: 'walking' | 'running' | 'workout';
+  channelId: ActivityChannelId;
   preferChannelSummary: boolean;
   includeHeader: boolean;
 }
 
 export function FeaturesSection({ onOpenBooking }: FeaturesSectionProps) {
   const openBooking = onOpenBooking ?? requestBooking;
-  const [activeChannelId, setActiveChannelId] = useState<'walking' | 'running' | 'workout'>('walking');
+  const [activeChannelId, setActiveChannelId] = useState<ActivityChannelId>('morning-run');
   const [activePillarId, setActivePillarId] = useState<string>(FEATURE_PILLARS[0].id);
   const [isPillarPaused, setIsPillarPaused] = useState(false);
   const [preferChannelSummary, setPreferChannelSummary] = useState<boolean>(false);
@@ -350,7 +352,7 @@ export function FeaturesSection({ onOpenBooking }: FeaturesSectionProps) {
     return () => window.clearTimeout(timeoutId);
   }, [activePillarId, isPillarPaused]);
 
-  const handleChannelSelect = (nextChannelId: 'walking' | 'running' | 'workout') => {
+  const handleChannelSelect = (nextChannelId: ActivityChannelId) => {
     const currentEffectiveChannel = pendingSwitchRef.current?.channelId ?? activeChannelId;
     if (nextChannelId === currentEffectiveChannel) return;
 
@@ -467,20 +469,20 @@ export function FeaturesSection({ onOpenBooking }: FeaturesSectionProps) {
                     type="button"
                     onClick={() => handleChannelSelect(channel.id)}
                     aria-pressed={selected}
-                    className={`rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#FF5400] ${
+                    className={`rounded-xl px-2.5 py-2 text-left flex flex-col justify-between transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#FF5400] ${
                       selected
                         ? 'bg-[#0B0C0E] text-white'
                         : 'hover:bg-slate-100 text-[#0B0C0E]'
                     }`}
                   >
                     <p
-                      className={`text-[11px] font-medium ${
+                      className={`text-[11px] font-medium leading-tight ${
                         selected ? 'text-white/75' : 'text-slate-500'
                       }`}
                     >
                       {channel.label}
                     </p>
-                    <p className="font-display text-sm font-bold tabular-nums mt-0.5">
+                    <p className="font-display text-sm font-bold tabular-nums mt-1">
                       {channel.calories}{' '}
                       <span className="text-[10px] font-normal opacity-75">Cal</span>
                     </p>
@@ -520,10 +522,10 @@ export function FeaturesSection({ onOpenBooking }: FeaturesSectionProps) {
         >
           <div ref={rightHeaderRef}>
             <p className="text-xs font-semibold tracking-wide text-slate-600 mb-4">
-              Featured Features
+              COMMUNITY ACTIVITIES
             </p>
             <h2 className="font-display text-4xl sm:text-[42px] font-semibold tracking-tight leading-[1.1] text-[#0B0C0E]">
-              Stay motivated with activity{' '}
+              Move Together, Connect{' '}
               <span className="inline-flex align-middle mx-1 w-14 h-9 rounded-full overflow-hidden border border-black/10">
                 <img
                   src={MEDIA_ASSETS.heroCourt}
@@ -534,10 +536,10 @@ export function FeaturesSection({ onOpenBooking }: FeaturesSectionProps) {
                   className="w-full h-full object-cover will-change-transform"
                 />
               </span>{' '}
-              tracking.
+              with People, and Repeat.
             </h2>
 
-            {/* 4 Interactive Feature Pillar Buttons */}
+            {/* 3 Weekly Community Activity Buttons */}
             <div className="mt-7 flex flex-wrap items-center gap-3">
               {FEATURE_PILLARS.map((pillar, idx) => {
                 const Icon = PILLAR_ICONS[idx % PILLAR_ICONS.length];
@@ -563,6 +565,7 @@ export function FeaturesSection({ onOpenBooking }: FeaturesSectionProps) {
                 data-pillar-anim="title"
                 className="ml-2 text-xs font-semibold text-slate-700 inline-block"
               >
+                <span className="text-slate-400 tracking-wider mr-1.5">WEEKLY ·</span>
                 {activePillar.title}
               </span>
             </div>

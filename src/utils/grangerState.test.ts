@@ -4,9 +4,11 @@ import {
   buildSparklinePath,
   cycleIndex,
   filterProgramsByCategory,
+  formatAnimatedStat,
   formatCounterRatio,
   formatTwoDigitIndex,
   getTestimonialTriplet,
+  parseStatMetric,
   resolveActivityDisplay,
   validateBookingForm,
 } from './grangerState';
@@ -14,9 +16,17 @@ import {
   ABOUT_CONTENT,
   ACTIVITY_CHANNELS,
   FEATURE_PILLARS,
+  SPORT_DISCIPLINES,
   TESTIMONIALS,
   UPCOMING_PROGRAMS,
 } from './grangerData';
+
+test('SPORT_DISCIPLINES includes all seven Find Your Sport options', () => {
+  assert.deepEqual(
+    SPORT_DISCIPLINES.map((item) => item.name),
+    ['Running', 'Cycling', 'Badminton', 'Basketball', 'Football', 'Tennis', 'Poundfit']
+  );
+});
 
 test('cycleIndex wraps cleanly forward and backward', () => {
   assert.equal(cycleIndex(0, 1, 8), 1);
@@ -102,4 +112,16 @@ test('ABOUT_CONTENT defines metrics, quote, and 4 verified athlete avatars', () 
   assert.ok(ABOUT_CONTENT.centerStatValue.length > 0);
   assert.ok(ABOUT_CONTENT.limeStatValue.length > 0);
   assert.ok(ABOUT_CONTENT.darkBarValue.length > 0);
+});
+
+test('parseStatMetric and formatAnimatedStat preserve suffixes and interpolate integers', () => {
+  assert.deepEqual(parseStatMetric('140+'), { target: 140, suffix: '+' });
+  assert.deepEqual(parseStatMetric('100%'), { target: 100, suffix: '%' });
+  assert.deepEqual(parseStatMetric('18k+'), { target: 18, suffix: 'k+' });
+  assert.deepEqual(parseStatMetric('20+'), { target: 20, suffix: '+' });
+
+  assert.equal(formatAnimatedStat(0, 'k+'), '0k+');
+  assert.equal(formatAnimatedStat(9.6, 'k+'), '10k+');
+  assert.equal(formatAnimatedStat(140, '+'), '140+');
+  assert.equal(formatAnimatedStat(-3, '%'), '0%');
 });
