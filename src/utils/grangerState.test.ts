@@ -1,60 +1,69 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildSparklinePath,
+  computeActiveMeterBars,
   cycleIndex,
-  filterProgramsByCategory,
   formatAnimatedStat,
   formatCounterRatio,
   formatTwoDigitIndex,
-  getTestimonialTriplet,
+  getCarouselSlice,
   parseStatMetric,
-  resolveActivityDisplay,
   validateBookingForm,
 } from './grangerState';
 import {
   ABOUT_CONTENT,
-  ACTIVITY_CHANNELS,
-  FEATURE_PILLARS,
+  CAPTAINS,
+  FAQ_ITEMS,
+  JOIN_STEPS,
+  MEMBERSHIP_PLANS,
   SPORT_DISCIPLINES,
   TESTIMONIALS,
-  UPCOMING_PROGRAMS,
+  WEEKLY_ACTIVITIES,
 } from './grangerData';
 
-test('SPORT_DISCIPLINES includes all seven Find Your Sport options', () => {
+test('SPORT_DISCIPLINES includes all four padel court zones', () => {
   assert.deepEqual(
     SPORT_DISCIPLINES.map((item) => item.name),
-    ['Running', 'Cycling', 'Badminton', 'Basketball', 'Football', 'Tennis', 'Poundfit']
+    ['Center Panoramic', 'Coastal Outdoor', 'Americano Arena', 'Coaching Lab']
   );
 });
 
-test('cycleIndex wraps cleanly forward and backward', () => {
-  assert.equal(cycleIndex(0, 1, 8), 1);
-  assert.equal(cycleIndex(7, 1, 8), 0);
-  assert.equal(cycleIndex(0, -1, 8), 7);
-  assert.equal(cycleIndex(2, -1, 5), 1);
+test('WEEKLY_ACTIVITIES covers Americano Night, Morning Open Play, and Private Coaching', () => {
+  assert.deepEqual(
+    WEEKLY_ACTIVITIES.map((a) => a.title),
+    ['Americano Night', 'Morning Open Play', 'Private Coaching']
+  );
+});
+
+test('cycleIndex and getCarouselSlice wrap seamlessly', () => {
+  assert.equal(cycleIndex(0, 1, 7), 1);
+  assert.equal(cycleIndex(6, 1, 7), 0);
+  assert.equal(cycleIndex(0, -1, 7), 6);
+
+  const captainSlice = getCarouselSlice(CAPTAINS, 3, 3);
+  assert.equal(captainSlice.length, 3);
+  assert.equal(captainSlice[0].id, CAPTAINS[3].id);
+  assert.equal(captainSlice[1].id, CAPTAINS[4].id);
+  assert.equal(captainSlice[2].id, CAPTAINS[0].id);
 });
 
 test('formatTwoDigitIndex and formatCounterRatio render expected strings', () => {
   assert.equal(formatTwoDigitIndex(0), '01');
-  assert.equal(formatTwoDigitIndex(7), '08');
-  assert.equal(formatCounterRatio(0, 8, true), '01/8');
-  assert.equal(formatCounterRatio(0, 20, false), '1/20');
+  assert.equal(formatTwoDigitIndex(6), '07');
+  assert.equal(formatCounterRatio(0, 7, true), '01/7');
 });
 
-test('filterProgramsByCategory filters knockout and league competitions', () => {
-  const knockouts = filterProgramsByCategory(UPCOMING_PROGRAMS, 'knockout');
-  const leagues = filterProgramsByCategory(UPCOMING_PROGRAMS, 'league');
-  assert.equal(knockouts.length, 4);
-  assert.equal(leagues.length, 4);
-  assert.equal(filterProgramsByCategory(UPCOMING_PROGRAMS, 'all').length, 8);
+test('computeActiveMeterBars calculates 18 active bars for 90% recommendation', () => {
+  assert.equal(computeActiveMeterBars(90, 20), 18);
+  assert.equal(computeActiveMeterBars(100, 20), 20);
+  assert.equal(computeActiveMeterBars(-10, 20), 0);
 });
 
 test('validateBookingForm rejects invalid inputs and accepts valid data', () => {
   const invalid = validateBookingForm({
     name: 'A',
     email: 'not-an-email',
-    contextLabel: 'Join Now',
+    contextLabel: 'Join the community',
   });
   assert.equal(invalid.valid, false);
   assert.ok(invalid.errors.name);
@@ -63,65 +72,60 @@ test('validateBookingForm rejects invalid inputs and accepts valid data', () => 
   const valid = validateBookingForm({
     name: 'Elena Rostova',
     email: 'elena@cadence.com',
-    contextLabel: 'Join Now',
+    contextLabel: 'Club Membership ($59/mo)',
   });
   assert.equal(valid.valid, true);
   assert.deepEqual(valid.errors, {});
 });
 
-test('buildSparklinePath produces smooth cubic Bezier curves and coordinates', () => {
-  const result = buildSparklinePath([20, 40, 60], 200, 80);
-  assert.equal(result.coords.length, 3);
-  assert.ok(result.linePath.startsWith('M 0 '));
-  assert.ok(result.linePath.includes('C '));
-  assert.ok(result.areaPath.endsWith('Z'));
+test('parseStatMetric and formatAnimatedStat support integers and decimal K+ stats', () => {
+  assert.deepEqual(parseStatMetric('3.2K+'), { target: 3.2, suffix: 'K+', decimals: 1 });
+  assert.deepEqual(parseStatMetric('240+'), { target: 240, suffix: '+', decimals: 0 });
+  assert.deepEqual(parseStatMetric('99%'), { target: 99, suffix: '%', decimals: 0 });
+
+  assert.equal(formatAnimatedStat(3.2, 'K+', 1), '3.2K+');
+  assert.equal(formatAnimatedStat(240, '+', 0), '240+');
+  assert.equal(formatAnimatedStat(-5, '%', 0), '0%');
 });
 
-test('resolveActivityDisplay syncs pillar presets with activity channels', () => {
-  const telemetry = FEATURE_PILLARS[0];
-  const apparel = FEATURE_PILLARS[1];
-  const walking = ACTIVITY_CHANNELS[0];
-  const workout = ACTIVITY_CHANNELS[2];
-
-  const base = resolveActivityDisplay(telemetry, walking);
-  assert.equal(base.totalCalories, '2.780');
-  assert.equal(base.percentLabel, '87%');
-  assert.equal(base.summary, walking.summary);
-
-  const synced = resolveActivityDisplay(apparel, workout);
-  assert.equal(synced.totalCalories, '3.430');
-  assert.equal(synced.percentLabel, '93%');
-  assert.equal(synced.summary, apparel.summary);
-  assert.equal(synced.points.length, workout.points.length);
-});
-
-test('getTestimonialTriplet returns wrapped prev, current, and next items', () => {
-  const firstTriplet = getTestimonialTriplet(TESTIMONIALS, 0);
-  assert.equal(firstTriplet.current.author, 'Sofia Alvarez');
-  assert.equal(firstTriplet.prev.author, 'Devon Takahashi');
-  assert.equal(firstTriplet.next.author, 'Benedeta Chan');
-
-  const lastTriplet = getTestimonialTriplet(TESTIMONIALS, TESTIMONIALS.length - 1);
-  assert.equal(lastTriplet.current.author, 'Devon Takahashi');
-  assert.equal(lastTriplet.next.author, 'Sofia Alvarez');
-});
-
-test('ABOUT_CONTENT defines metrics, quote, and 4 verified athlete avatars', () => {
+test('Sections datasets contain complete structured entries without duplicate profiles', () => {
   assert.equal(ABOUT_CONTENT.avatars.length, 4);
-  assert.ok(ABOUT_CONTENT.leftStatValue.length > 0);
-  assert.ok(ABOUT_CONTENT.centerStatValue.length > 0);
-  assert.ok(ABOUT_CONTENT.limeStatValue.length > 0);
-  assert.ok(ABOUT_CONTENT.darkBarValue.length > 0);
+  assert.equal(ABOUT_CONTENT.impactNumbers.length, 4);
+  assert.equal(JOIN_STEPS.length, 4);
+  for (const [idx, step] of JOIN_STEPS.entries()) {
+    assert.equal(step.number, formatTwoDigitIndex(idx));
+    assert.ok(step.kicker.length > 0);
+    assert.ok(step.image.startsWith('/src/assets/images/'));
+    assert.ok(step.ctaLabel.length > 0);
+  }
+  assert.equal(MEMBERSHIP_PLANS.length, 3);
+  assert.equal(TESTIMONIALS.length, 3);
+  assert.equal(FAQ_ITEMS.length, 6);
+
+  const testimonialNames = new Set(TESTIMONIALS.map((t) => t.author));
+  const captainNames = new Set(CAPTAINS.map((c) => c.name));
+  for (const name of testimonialNames) {
+    assert.equal(captainNames.has(name), false, `Duplicate person across testimonials & captains: ${name}`);
+  }
+
+  for (const sport of SPORT_DISCIPLINES) {
+    assert.equal(
+      sport.venueLabel.toLowerCase().includes(sport.name.toLowerCase()),
+      false,
+      `venueLabel repeats sport name: ${sport.venueLabel}`
+    );
+  }
 });
 
-test('parseStatMetric and formatAnimatedStat preserve suffixes and interpolate integers', () => {
-  assert.deepEqual(parseStatMetric('140+'), { target: 140, suffix: '+' });
-  assert.deepEqual(parseStatMetric('100%'), { target: 100, suffix: '%' });
-  assert.deepEqual(parseStatMetric('18k+'), { target: 18, suffix: 'k+' });
-  assert.deepEqual(parseStatMetric('20+'), { target: 20, suffix: '+' });
+test('normalizeBallPixels lifts shadowed dark pixels toward bright lit felt', async () => {
+  const { normalizeBallPixels } = await import('./ballTexture');
+  // Pixel 0: dark underside shadow [110, 118, 12]; Pixel 1: already bright felt [230, 236, 110]
+  const pixels = new Uint8ClampedArray([110, 118, 12, 255, 230, 236, 110, 255]);
+  normalizeBallPixels(pixels);
 
-  assert.equal(formatAnimatedStat(0, 'k+'), '0k+');
-  assert.equal(formatAnimatedStat(9.6, 'k+'), '10k+');
-  assert.equal(formatAnimatedStat(140, '+'), '140+');
-  assert.equal(formatAnimatedStat(-3, '%'), '0%');
+  const liftedLum = 0.299 * pixels[0] + 0.587 * pixels[1] + 0.114 * pixels[2];
+  assert.ok(liftedLum >= 200, `Expected shadowed pixel luminance >= 200, got ${liftedLum}`);
+  assert.equal(pixels[4], 230);
+  assert.equal(pixels[5], 236);
+  assert.equal(pixels[6], 110);
 });

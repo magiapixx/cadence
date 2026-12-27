@@ -1,625 +1,287 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowLeft, ArrowRight, MapPin, Radio, Ticket } from 'lucide-react';
-import { SPORT_DISCIPLINES } from '../utils/grangerData';
-import {
-  cycleIndex,
-  formatTwoDigitIndex,
-} from '../utils/grangerState';
+import { useState } from 'react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Asterisk, Plus } from 'lucide-react';
+import { MEDIA_ASSETS } from '../utils/grangerData';
+import { cycleIndex } from '../utils/grangerState';
 import { requestBooking } from '../utils/siteEvents';
 
-gsap.registerPlugin(ScrollTrigger);
+type CategoryKey = 'competition' | 'training' | 'friendly';
 
-const RADIUS = 21;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-const AUTO_PLAY_DURATION = 4.2;
-
-interface ProgramSectionProps {
-  onOpenBooking?: (contextLabel: string) => void;
+interface CategorySlide {
+  id: string;
+  headline: string;
+  body: string;
+  ctaLabel: string;
+  image: string;
+  alt: string;
 }
 
-export function ProgramSection({ onOpenBooking }: ProgramSectionProps) {
-  const openBooking = onOpenBooking ?? requestBooking;
-  const [activeIndex, setActiveIndex] = useState<number>(0);
-  const [transitionEpoch, setTransitionEpoch] = useState<number>(0);
+const CATEGORIES: Array<{ key: CategoryKey; label: string }> = [
+  { key: 'competition', label: 'Competition' },
+  { key: 'training', label: 'Training' },
+  { key: 'friendly', label: 'Friendly match' },
+];
 
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const venueImgRef = useRef<HTMLImageElement | null>(null);
-  const topRowRef = useRef<HTMLDivElement | null>(null);
-  const headlineRowRef = useRef<HTMLDivElement | null>(null);
-  const counterColRef = useRef<HTMLDivElement | null>(null);
-  const coachCardRef = useRef<HTMLDivElement | null>(null);
-  const venueContentRef = useRef<HTMLDivElement | null>(null);
+const CATEGORY_SLIDES: Record<CategoryKey, CategorySlide[]> = {
+  competition: [
+    {
+      id: 'comp-1',
+      headline: 'Compete on panoramic show courts under evening lights',
+      body: 'Weekly seeded doubles ladders and seasonal bracket tournaments across twelve tournament-grade blue courts.',
+      ctaLabel: 'Join Bracket',
+      image: MEDIA_ASSETS.sessionAmericano,
+      alt: 'Players competing in a floodlit padel tournament match',
+    },
+    {
+      id: 'comp-2',
+      headline: 'Step into balanced divisions from Div A to Div C',
+      body: 'Eight-week fixed-partner leagues featuring live ratings, standings, and center-court playoff finals.',
+      ctaLabel: 'Enter League',
+      image: MEDIA_ASSETS.courtPanoramic,
+      alt: 'Indoor panoramic glass padel arena ready for league play',
+    },
+  ],
+  training: [
+    {
+      id: 'train-1',
+      headline: 'We provide premium courts for both individual and group training',
+      body: 'Our panoramic glass facilities support focused wall-defense drills, overhead control, and coached clinics for every level.',
+      ctaLabel: 'Book a Court',
+      image: MEDIA_ASSETS.portraitCoach,
+      alt: 'Padel coach holding a carbon racket on a blue glass court',
+    },
+    {
+      id: 'train-2',
+      headline: 'Dial in your bandeja, vibora, and lob placement',
+      body: 'Private and semi-private coaching bays equipped with fresh pressureless balls and video replay review.',
+      ctaLabel: 'Book Clinic',
+      image: MEDIA_ASSETS.gearOverhead,
+      alt: 'Carbon padel rackets and fresh yellow balls resting on blue turf',
+    },
+    {
+      id: 'train-3',
+      headline: 'Build consistency with structured morning drilling squads',
+      body: 'Small-group tactical blocks designed around footwork transitions, net positioning, and smart doubles rotation.',
+      ctaLabel: 'Reserve Spot',
+      image: MEDIA_ASSETS.heroPadelCobalt,
+      alt: 'Padel player preparing an attacking volley near the net',
+    },
+  ],
+  friendly: [
+    {
+      id: 'friend-1',
+      headline: 'Drop in solo and meet matched doubles partners fast',
+      body: 'Social Morning Open Play and Friday Americano nights pair you with welcoming players at a balanced pace.',
+      ctaLabel: 'Join Open Play',
+      image: MEDIA_ASSETS.courtOutdoor,
+      alt: 'Outdoor sunlit blue glass padel courts with lounge terrace',
+    },
+    {
+      id: 'friend-2',
+      headline: 'Play crisp 90-minute sets and unwind on the terrace',
+      body: 'Loaner carbon rackets and fresh ball tubes are ready onsite—just bring your pair and enjoy the rally.',
+      ctaLabel: 'Book a Court',
+      image: MEDIA_ASSETS.gearOverhead,
+      alt: 'Fresh padel rackets and balls prepared for a friendly doubles session',
+    },
+  ],
+};
 
-  const prevButtonRef = useRef<HTMLButtonElement | null>(null);
-  const prevArrowRef = useRef<SVGSVGElement | null>(null);
-  const nextButtonRef = useRef<HTMLButtonElement | null>(null);
-  const nextArrowRef = useRef<SVGSVGElement | null>(null);
+const SIDE_PREVIEW_IMAGES = [
+  {
+    src: MEDIA_ASSETS.courtOutdoor,
+    alt: 'Coastal outdoor panoramic blue glass padel courts at golden hour',
+  },
+  {
+    src: MEDIA_ASSETS.sessionAmericano,
+    alt: 'Players competing in a twilight floodlit padel doubles rally',
+  },
+  {
+    src: MEDIA_ASSETS.courtPanoramic,
+    alt: 'Indoor climate-controlled panoramic glass padel arena',
+  },
+];
 
-  const progressCircleRef = useRef<SVGCircleElement | null>(null);
-  const progressTweenRef = useRef<gsap.core.Tween | null>(null);
-  const transitionTlRef = useRef<gsap.core.Timeline | null>(null);
-  const directionRef = useRef<1 | -1>(1);
-  const pendingIndexRef = useRef<number | null>(null);
-  const isTransitioningOutRef = useRef<boolean>(false);
-  const isHoveredRef = useRef<boolean>(false);
-  const isFocusedRef = useRef<boolean>(false);
+export function ProgramSection() {
+  const [activeCategory, setActiveCategory] = useState<CategoryKey>('training');
+  const [slideIndex, setSlideIndex] = useState(0);
+  const [previewIdx, setPreviewIdx] = useState(0);
 
-  const visibleSports = SPORT_DISCIPLINES;
-  const safeIndex = activeIndex % Math.max(visibleSports.length, 1);
-  const currentSport = visibleSports[safeIndex] ?? SPORT_DISCIPLINES[0];
-  const visibleCountRef = useRef<number>(visibleSports.length);
-  visibleCountRef.current = visibleSports.length;
-  const animateSwitchRef = useRef<(delta: 1 | -1) => void>(() => {});
+  const slides = CATEGORY_SLIDES[activeCategory];
+  const currentSlide = slides[slideIndex] ?? slides[0];
+  const sidePreview = SIDE_PREVIEW_IMAGES[previewIdx];
 
-  useEffect(() => {
-    return () => {
-      progressTweenRef.current?.kill();
-      transitionTlRef.current?.kill();
-    };
-  }, []);
-
-  // Reveal the venue image and coach card surface before their content appears.
-  useLayoutEffect(() => {
-    const prefersReducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-
-    if (!sectionRef.current) return;
-
-    if (prefersReducedMotion) {
-      if (venueImgRef.current) gsap.set(venueImgRef.current, { scale: 1, opacity: 1 });
-      return;
-    }
-
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: 'top 82%',
-          once: true,
-        },
-      });
-
-      // 1. Zoom out the venue image and coach card surface.
-      const visualElements = [venueImgRef.current, coachCardRef.current].filter(Boolean);
-      if (visualElements.length > 0) {
-        tl.fromTo(
-          visualElements,
-          { scale: 1.22, opacity: 0.88 },
-          {
-            scale: 1,
-            opacity: 1,
-            duration: 1.2,
-            ease: 'power3.out',
-            clearProps: 'transform',
-          }
-        );
-      }
-
-      const coachCardContent = coachCardRef.current?.querySelectorAll<HTMLElement>(
-        '[data-coach-card-reveal]'
-      );
-
-      // 2. Reveal the text after the visual elements.
-      const textElements = [
-        topRowRef.current,
-        headlineRowRef.current,
-        counterColRef.current,
-        venueContentRef.current,
-        ...(coachCardContent ? Array.from(coachCardContent) : []),
-      ].filter(Boolean);
-
-      if (textElements.length > 0) {
-        tl.fromTo(
-          textElements,
-          {
-            opacity: 0,
-            y: 32,
-          },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.85,
-            stagger: 0.14,
-            ease: 'power3.out',
-            clearProps: 'transform',
-          },
-          '-=0.6'
-        );
-      }
-    }, sectionRef);
-
-    return () => {
-      ctx.revert();
-    };
-  }, []);
-
-  // Carousel transition when switching programs
-  useLayoutEffect(() => {
-    if (transitionEpoch === 0 || !sectionRef.current) return;
-
-    const targets = sectionRef.current.querySelectorAll<HTMLElement>('[data-program-anim]');
-    if (!targets.length) return;
-
-    const prefersReducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-
-    if (prefersReducedMotion) {
-      gsap.set(targets, { opacity: 1, clearProps: 'transform' });
-      return;
-    }
-
-    const startProgressAnimation = () => {
-      progressTweenRef.current?.kill();
-
-      const prefersReducedMotion = window.matchMedia(
-        '(prefers-reduced-motion: reduce)'
-      ).matches;
-
-      if (
-        prefersReducedMotion ||
-        !progressCircleRef.current ||
-        visibleCountRef.current <= 1
-      ) {
-        return;
-      }
-
-      gsap.set(progressCircleRef.current, { strokeDashoffset: CIRCUMFERENCE });
-
-      progressTweenRef.current = gsap.to(progressCircleRef.current, {
-        strokeDashoffset: 0,
-        duration: AUTO_PLAY_DURATION,
-        ease: 'none',
-        onComplete: () => {
-          animateSwitchRef.current(1);
-        },
-      });
-
-      if (isHoveredRef.current || isFocusedRef.current) {
-        progressTweenRef.current.pause();
-      }
-    };
-
-    const dir = directionRef.current;
-    transitionTlRef.current?.kill();
-    gsap.killTweensOf(targets);
-
-    const tl = gsap.timeline({
-      onComplete: () => {
-        gsap.set(targets, { clearProps: 'transform' });
-        startProgressAnimation();
-      },
-    });
-
-    // Also zoom out venue image smoothly on carousel switch
-    if (venueImgRef.current) {
-      tl.fromTo(
-        venueImgRef.current,
-        { scale: 1.15 },
-        { scale: 1, duration: 0.55, ease: 'power3.out', clearProps: 'transform' },
-        0
-      );
-    }
-
-    tl.fromTo(
-      targets,
-      {
-        opacity: 0,
-        x: dir * 20,
-        scale: 0.98,
-      },
-      {
-        opacity: 1,
-        x: 0,
-        scale: 1,
-        duration: 0.32,
-        stagger: 0.035,
-        ease: 'power3.out',
-      },
-      0.05
-    );
-
-    const activeBtn = dir === 1 ? nextButtonRef.current : prevButtonRef.current;
-    const activeArrow = dir === 1 ? nextArrowRef.current : prevArrowRef.current;
-
-    if (activeBtn) {
-      tl.fromTo(
-        activeBtn,
-        { scale: 0.9 },
-        { scale: 1, duration: 0.25, ease: 'back.out(2)', clearProps: 'transform' },
-        0
-      );
-    }
-
-    if (activeArrow) {
-      tl.fromTo(
-        activeArrow,
-        { x: dir * -4, opacity: 0.7 },
-        { x: 0, opacity: 1, duration: 0.25, ease: 'power2.out', clearProps: 'transform' },
-        0
-      );
-    }
-
-    transitionTlRef.current = tl;
-  }, [transitionEpoch]);
-
-  const startAutoplayProgress = () => {
-    progressTweenRef.current?.kill();
-
-    const prefersReducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-
-    if (
-      prefersReducedMotion ||
-      !progressCircleRef.current ||
-      visibleCountRef.current <= 1
-    ) {
-      return;
-    }
-
-    gsap.set(progressCircleRef.current, { strokeDashoffset: CIRCUMFERENCE });
-
-    progressTweenRef.current = gsap.to(progressCircleRef.current, {
-      strokeDashoffset: 0,
-      duration: AUTO_PLAY_DURATION,
-      ease: 'none',
-      onComplete: () => {
-        animateSwitchRef.current(1);
-      },
-    });
-
-    if (isHoveredRef.current || isFocusedRef.current) {
-      progressTweenRef.current.pause();
-    }
+  const handleCategoryChange = (key: CategoryKey) => {
+    setActiveCategory(key);
+    setSlideIndex(0);
   };
 
-  useEffect(() => {
-    startAutoplayProgress();
-    return () => {
-      progressTweenRef.current?.kill();
-    };
-  }, []);
-
-  const animateToIndex = (nextIdx: number, dir: 1 | -1) => {
-    const total = visibleSports.length;
-    if (total <= 1 || nextIdx === safeIndex) return;
-
-    directionRef.current = dir;
-    progressTweenRef.current?.kill();
-    pendingIndexRef.current = nextIdx;
-
-    const prefersReducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-
-    if (prefersReducedMotion || !sectionRef.current) {
-      pendingIndexRef.current = null;
-      isTransitioningOutRef.current = false;
-      setActiveIndex(nextIdx);
-      return;
-    }
-
-    if (isTransitioningOutRef.current) {
-      return;
-    }
-
-    const targets = sectionRef.current.querySelectorAll<HTMLElement>('[data-program-anim]');
-    if (!targets.length) {
-      pendingIndexRef.current = null;
-      setActiveIndex(nextIdx);
-      return;
-    }
-
-    transitionTlRef.current?.kill();
-    gsap.killTweensOf(targets);
-    isTransitioningOutRef.current = true;
-
-    const tl = gsap.timeline({
-      onComplete: () => {
-        isTransitioningOutRef.current = false;
-        const committedIdx = pendingIndexRef.current ?? nextIdx;
-        pendingIndexRef.current = null;
-        setActiveIndex(committedIdx);
-        setTransitionEpoch((epoch) => epoch + 1);
-      },
-    });
-
-    tl.to(targets, {
-      opacity: 0,
-      x: dir * -18,
-      scale: 0.98,
-      duration: 0.18,
-      stagger: 0.025,
-      ease: 'power2.in',
-    });
-
-    transitionTlRef.current = tl;
+  const handleSlideStep = (delta: number) => {
+    setSlideIndex((prev) => cycleIndex(prev, delta, slides.length));
   };
 
-  const animateSwitch = (delta: 1 | -1) => {
-    const total = visibleSports.length;
-    if (total <= 1) return;
-
-    const baseIndex = pendingIndexRef.current !== null ? pendingIndexRef.current : safeIndex;
-    const nextIdx = cycleIndex(baseIndex, delta, total);
-    animateToIndex(nextIdx, delta);
-  };
-
-  animateSwitchRef.current = animateSwitch;
-
-  const handleSportSelect = (idx: number) => {
-    const currentEffective = pendingIndexRef.current !== null ? pendingIndexRef.current : safeIndex;
-    if (idx === currentEffective) return;
-    const dir: 1 | -1 = idx > currentEffective ? 1 : -1;
-    animateToIndex(idx, dir);
-  };
-
-  const handleMouseEnter = () => {
-    isHoveredRef.current = true;
-    progressTweenRef.current?.pause();
-  };
-
-  const handleMouseLeave = () => {
-    isHoveredRef.current = false;
-    if (!isTransitioningOutRef.current && !isFocusedRef.current) {
-      progressTweenRef.current?.resume();
-    }
-  };
-
-  const handleFocusCapture = () => {
-    isFocusedRef.current = true;
-    progressTweenRef.current?.pause();
-  };
-
-  const handleBlurCapture = (event: React.FocusEvent<HTMLDivElement>) => {
-    if (
-      event.relatedTarget instanceof Node &&
-      event.currentTarget.contains(event.relatedTarget)
-    ) {
-      return;
-    }
-    isFocusedRef.current = false;
-    if (!isTransitioningOutRef.current && !isHoveredRef.current) {
-      progressTweenRef.current?.resume();
-    }
-  };
-
-  const handlePrev = () => {
-    animateSwitch(-1);
-  };
-
-  const handleNext = () => {
-    animateSwitch(1);
+  const handlePreviewCycle = () => {
+    setPreviewIdx((prev) => cycleIndex(prev, 1, SIDE_PREVIEW_IMAGES.length));
   };
 
   return (
     <section
-      ref={sectionRef}
-      id="program"
-      className="bg-white rounded-[28px] lg:rounded-[36px] p-8 sm:p-14 lg:p-20 xl:p-24 border border-black/6 overflow-x-clip"
+      id="courts"
+      className="w-full bg-white text-[#0A0A0A] py-12 sm:py-16 lg:py-24 overflow-x-clip"
     >
-      {/* Top Row: Sport Selector Pills & Kicker */}
-      <div ref={topRowRef} className="flex flex-wrap items-center justify-between gap-6 mb-12 lg:mb-14">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Find your sport list">
-          {visibleSports.map((sport, idx) => {
-            const isSelected = idx === safeIndex;
-            return (
-              <button
-                key={sport.id}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => handleSportSelect(idx)}
-                className={`px-4 py-2 rounded-full text-xs font-medium transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5400] ${
-                  isSelected
-                    ? 'bg-[#0B0C0E] text-white'
-                    : 'bg-[#F5F6F8] text-slate-700 hover:bg-slate-200/70'
-                }`}
-              >
-                {sport.name}
-              </button>
-            );
-          })}
-        </div>
-
-        <p className="text-xs font-semibold tracking-wide text-slate-600 whitespace-nowrap">
-          02 — FIND YOUR SPORT
-        </p>
-      </div>
-
-      {/* Headline Row */}
-      <div ref={headlineRowRef} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-14 lg:mb-16">
-        <h2 className="lg:col-span-8 font-display text-3xl sm:text-4xl lg:text-[42px] font-semibold tracking-tight leading-[1.12] text-[#0B0C0E]">
-          Move Your Way{' '}
-          <span
-            data-program-anim="pill"
-            className="inline-flex align-middle mx-1 w-14 h-9 rounded-full overflow-hidden border border-black/10"
-          >
-            <img
-              src={currentSport.image}
-              alt={currentSport.name}
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover will-change-transform"
-            />
-          </span>{' '}
-          across every sport you love.
-        </h2>
-        <p className="lg:col-span-4 text-sm sm:text-base text-slate-600 leading-relaxed lg:text-right max-w-[340px] lg:ml-auto">
-          One community. Different ways to move. Find the sport that moves you.
-        </p>
-      </div>
-
-      {/* Bottom 3-Column Showcase */}
-      <div
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
-        onFocusCapture={handleFocusCapture}
-        onBlurCapture={handleBlurCapture}
-        className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch"
-      >
-        {/* Counter + Carousel Controls */}
-        <div ref={counterColRef} className="lg:col-span-4 flex flex-col justify-between gap-8 py-2">
-          <div>
-            <div className="flex items-baseline gap-1.5 font-display tabular-nums">
-              <span
-                data-program-anim="counter"
-                data-testid="program-counter-value"
-                className="inline-block text-6xl font-semibold tracking-tight text-[#0B0C0E]"
-              >
-                {formatTwoDigitIndex(safeIndex)}
-              </span>
-              <span className="text-lg font-medium text-slate-400">
-                /{visibleSports.length}
-              </span>
-            </div>
-            <p className="mt-2 text-sm text-slate-500">
-              {currentSport.name}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              ref={prevButtonRef}
-              type="button"
-              onClick={handlePrev}
-              aria-label="Previous sport"
-              className="w-11 h-11 rounded-full border border-black/12 bg-white text-[#0B0C0E] flex items-center justify-center hover:bg-slate-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5400]"
-            >
-              <ArrowLeft ref={prevArrowRef} className="w-4 h-4" aria-hidden="true" />
-            </button>
-
-            <div className="relative w-12 h-12 flex items-center justify-center shrink-0">
-              <svg
-                className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none"
-                viewBox="0 0 48 48"
+      <div className="site-container">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+          {/* Left Column: Racket Emblem + Category Pills + Sage Feature Card */}
+          <div className="lg:col-span-6 flex flex-col gap-5">
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Minimal solid black padel racket mark */}
+              <div
+                className="w-11 h-11 rounded-full bg-[#0A0A0A] text-white flex items-center justify-center shrink-0"
                 aria-hidden="true"
               >
-                <circle
-                  cx="24"
-                  cy="24"
-                  r={RADIUS}
+                <svg
+                  viewBox="0 0 24 24"
                   fill="none"
-                  stroke="#FF5400"
-                  strokeOpacity="0.2"
-                  strokeWidth="2"
-                />
-                <circle
-                  ref={progressCircleRef}
-                  cx="24"
-                  cy="24"
-                  r={RADIUS}
-                  fill="none"
-                  stroke="#FF5400"
-                  strokeWidth="2.5"
+                  className="w-6 h-6"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
                   strokeLinecap="round"
-                  style={{
-                    strokeDasharray: CIRCUMFERENCE,
-                    strokeDashoffset: CIRCUMFERENCE,
-                  }}
-                />
-              </svg>
-
-              <button
-                ref={nextButtonRef}
-                type="button"
-                onClick={handleNext}
-                aria-label="Next sport (auto-advancing)"
-                className="w-10 h-10 rounded-full bg-[#FF5400] text-white flex items-center justify-center hover:bg-[#E04A00] transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B0C0E]"
-              >
-                <ArrowRight ref={nextArrowRef} className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Equal-Width 9:12 Showcase Cards */}
-        <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-6 lg:gap-8 items-stretch">
-          {/* Middle Dark Sport Card */}
-          <div
-            ref={coachCardRef}
-            data-program-anim="coach-card"
-            data-testid="program-coach-card"
-            className="w-full aspect-[9/12] rounded-[24px] bg-[#09090B] text-white p-6 sm:p-7 xl:p-8 flex flex-col justify-between"
-          >
-            <div className="space-y-4" data-coach-card-reveal>
-              <p className="font-display text-2xl font-medium leading-[1.28] tracking-tight">
-                {currentSport.coachHeadline}
-              </p>
-              <p className="text-xs text-white/60 leading-relaxed">
-                {currentSport.formatDetails}
-              </p>
-            </div>
-
-            <div
-              className="mt-8 flex flex-wrap items-center justify-between gap-3 pt-5 border-t border-white/12"
-              data-coach-card-reveal
-            >
-              <span className="inline-flex items-center gap-2 text-xs font-medium text-white/80 whitespace-nowrap">
-                <Radio className="w-3.5 h-3.5 text-[#FF5400]" aria-hidden="true" />
-                {currentSport.name}
-              </span>
-              <button
-                type="button"
-                onClick={() => openBooking(`Explore Sports — ${currentSport.name}`)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FF5400] text-xs font-semibold text-white hover:bg-[#E04A00] transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              >
-                <Ticket className="w-3.5 h-3.5" aria-hidden="true" />
-                {currentSport.ctaLabel}
-              </button>
-            </div>
-          </div>
-
-          {/* Right Court Partner Photography Card */}
-          <div
-            data-testid="program-venue-card"
-            className="relative w-full aspect-[9/12] rounded-[24px] overflow-hidden text-white flex flex-col justify-between p-6 sm:p-7 xl:p-8"
-          >
-            <img
-              ref={venueImgRef}
-              src={currentSport.image}
-              alt={`${currentSport.partnerTitle} venue`}
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              className="absolute inset-0 w-full h-full object-cover will-change-transform"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/25"
-            />
-
-            <div
-              ref={venueContentRef}
-              data-program-anim="venue-content"
-              className="relative z-10 flex flex-col justify-between flex-1 h-full"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <span className="text-xs font-semibold tracking-wide text-white/90">
-                  {currentSport.venueLabel}
-                </span>
-                <div className="bg-white/95 text-[#0B0C0E] rounded-xl px-3.5 py-2 text-right">
-                  <p className="font-display text-lg font-bold leading-none tabular-nums">
-                    {currentSport.entryBadge}
-                  </p>
-                  <p className="text-[11px] text-slate-500 mt-1">{currentSport.entryLabel}</p>
-                </div>
+                  strokeLinejoin="round"
+                >
+                  <circle cx="10.5" cy="9.5" r="5.5" />
+                  <circle cx="9.2" cy="8.2" r="0.7" fill="currentColor" stroke="none" />
+                  <circle cx="11.8" cy="8.2" r="0.7" fill="currentColor" stroke="none" />
+                  <circle cx="10.5" cy="10.6" r="0.7" fill="currentColor" stroke="none" />
+                  <path d="M14.3 13.3 19 18" />
+                </svg>
               </div>
 
-              <div>
-                <p className="text-xs text-white/85 tabular-nums mb-1">
-                  {currentSport.scheduleInfo}
-                </p>
-                <h3 className="font-display text-2xl font-semibold tracking-tight leading-tight">
-                  {currentSport.partnerTitle}
-                </h3>
-                <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-white/80">
-                  <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-                  {currentSport.location}
+              <div
+                className="flex flex-wrap items-center gap-2"
+                role="tablist"
+                aria-label="Court programs"
+              >
+                {CATEGORIES.map((cat) => {
+                  const isActive = activeCategory === cat.key;
+                  return (
+                    <button
+                      key={cat.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => handleCategoryChange(cat.key)}
+                      className={`press-feedback px-4 py-2 rounded-full text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                        isActive
+                          ? 'bg-[#0A0A0A] text-white'
+                          : 'bg-[#F5F6F2] text-[#0A0A0A] hover:bg-neutral-200'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Sage-Green Highlight Card */}
+            <div className="rounded-[26px] bg-[#668A73] text-white p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 gap-5 items-stretch flex-1">
+              <div className="sm:col-span-5 rounded-[18px] overflow-hidden bg-black/15 aspect-[4/5] sm:aspect-auto sm:min-h-[300px]">
+                <img
+                  key={currentSlide.id}
+                  src={currentSlide.image}
+                  alt={currentSlide.alt}
+                  className="animate-crossfade w-full h-full object-cover object-center"
+                />
+              </div>
+
+              <div className="sm:col-span-7 flex flex-col justify-between gap-6 py-1">
+                <div key={`copy-${currentSlide.id}`} className="animate-crossfade space-y-3">
+                  <h3 className="font-display text-[1.45rem] sm:text-[1.6rem] font-medium leading-[1.18] tracking-[-0.025em] text-white">
+                    {currentSlide.headline}
+                  </h3>
+                  <p className="text-xs sm:text-[13px] leading-relaxed text-white/85">
+                    {currentSlide.body}
+                  </p>
+                </div>
+
+                <div className="space-y-4">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      requestBooking(currentSlide.ctaLabel, 'Cadence Padel Club · Courts')
+                    }
+                    className="press-feedback group inline-flex items-center gap-3 bg-[#0A0A0A] hover:bg-[#1B1B1B] text-white ps-5 pe-1.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap cursor-pointer"
+                  >
+                    <span>{currentSlide.ctaLabel}</span>
+                    <span
+                      className="w-7 h-7 rounded-full bg-white text-[#0A0A0A] flex items-center justify-center transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                      aria-hidden="true"
+                    >
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </span>
+                  </button>
+
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-xs font-medium text-white/85 tabular-nums">
+                      {slideIndex + 1}/{slides.length}
+                    </span>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleSlideStep(-1)}
+                        aria-label="Previous program slide"
+                        className="press-feedback w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-colors"
+                      >
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSlideStep(1)}
+                        aria-label="Next program slide"
+                        className="press-feedback w-8 h-8 rounded-full bg-[#0A0A0A] hover:bg-[#1B1B1B] text-white flex items-center justify-center cursor-pointer transition-colors"
+                      >
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Monumental Heading + Portrait Card with Overlapping '+' + Starburst Note */}
+          <div className="lg:col-span-6 lg:pl-6 flex flex-col justify-between gap-10">
+            <h2 className="font-display text-[clamp(2.25rem,3.6vw,3.35rem)] font-medium leading-[1.06] tracking-[-0.035em] text-[#0A0A0A] max-w-xl">
+              Discover Excellence in Courts, Rallies, and Beyond
+            </h2>
+
+            <div className="flex flex-col sm:flex-row sm:items-end gap-6 sm:gap-8">
+              <div className="relative w-full sm:w-[230px] shrink-0 pl-5 sm:pl-0">
+                <div className="aspect-[4/5] w-full rounded-[22px] overflow-hidden bg-neutral-200">
+                  <img
+                    key={`preview-${previewIdx}`}
+                    src={sidePreview.src}
+                    alt={sidePreview.alt}
+                    className="animate-crossfade w-full h-full object-cover object-center"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handlePreviewCycle}
+                  aria-label="Cycle court photo preview"
+                  className="press-feedback absolute left-0 sm:-left-6 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-[#0A0A0A] hover:bg-[#C7F711] text-white hover:text-[#0A0A0A] shadow-lg flex items-center justify-center cursor-pointer transition-colors"
+                >
+                  <Plus className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="flex-1 space-y-3 pb-2 max-w-xs">
+                <Asterisk className="w-6 h-6 text-[#0A0A0A]" strokeWidth={1.75} aria-hidden="true" />
+                <p className="text-xs sm:text-[13px] leading-relaxed text-[#0A0A0A]/80">
+                  Our top-tier panoramic glass courts feature pro blue mondoturf
+                  and zero-glare LED beams, perfect for both casual players and
+                  competitive doubles athletes.
                 </p>
               </div>
             </div>

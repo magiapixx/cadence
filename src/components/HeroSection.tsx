@@ -1,368 +1,288 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { Menu, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { MEDIA_ASSETS } from '../utils/grangerData';
 import { navigateToSection, requestBooking } from '../utils/siteEvents';
+import { useParallaxOffset } from './MotionPrimitives';
 
-interface HeroSectionProps {
-  onNavigate?: (sectionId: string) => void;
-  onOpenBooking?: (contextLabel: string) => void;
-}
+const NAV_ITEMS = [
+  { label: 'About', id: 'about' },
+  { label: 'Sessions', id: 'sessions' },
+  { label: 'Coaches', id: 'coaches' },
+  { label: 'Membership', id: 'membership' },
+] as const;
 
-export function HeroSection({ onNavigate, onOpenBooking }: HeroSectionProps) {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [shouldRenderMenu, setShouldRenderMenu] = useState(false);
-  const mobileMenuRef = useRef<HTMLElement | null>(null);
-  const menuTimelineRef = useRef<gsap.core.Timeline | null>(null);
-  const hasMountedRef = useRef(false);
+export function HeroSection() {
+  const heroRef = useRef<HTMLElement>(null);
+  const navGroupRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const mainRef = useRef<HTMLDivElement>(null);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isOverLight, setIsOverLight] = useState(false);
 
-  const heroBgRef = useRef<HTMLImageElement | null>(null);
-  const headerRef = useRef<HTMLElement | null>(null);
-  const heroContentRef = useRef<HTMLDivElement | null>(null);
-  const heroWordmarkRef = useRef<HTMLParagraphElement | null>(null);
-
-  const handleToggleMenu = () => {
-    if (!mobileMenuOpen) {
-      setShouldRenderMenu(true);
-      setMobileMenuOpen(true);
-    } else {
-      setMobileMenuOpen(false);
-    }
-  };
-
-  useLayoutEffect(() => {
-    const prefersReducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-
-    if (prefersReducedMotion) {
-      if (heroBgRef.current) gsap.set(heroBgRef.current, { scale: 1.02, opacity: 1 });
-      if (headerRef.current) gsap.set(headerRef.current, { opacity: 1, y: 0 });
-      if (heroContentRef.current) gsap.set(heroContentRef.current, { opacity: 1, y: 0 });
-      if (heroWordmarkRef.current) gsap.set(heroWordmarkRef.current, { opacity: 1, y: 0 });
-      return;
-    }
-
-    const tl = gsap.timeline();
-
-    // 1. Initial zoom-out effect on the background image
-    if (heroBgRef.current) {
-      tl.fromTo(
-        heroBgRef.current,
-        { scale: 1.18, opacity: 0.85 },
-        {
-          scale: 1.02,
-          opacity: 1,
-          duration: 1.2,
-          ease: 'power3.out',
-        }
-      );
-    }
-
-    // 2. Delayed appearance of header navigation and hero texts
-    if (headerRef.current && heroContentRef.current && heroWordmarkRef.current) {
-      tl.fromTo(
-        [headerRef.current, heroContentRef.current, heroWordmarkRef.current],
-        {
-          opacity: 0,
-          y: 32,
-        },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.85,
-          stagger: 0.18,
-          ease: 'power3.out',
-          clearProps: 'transform',
-        },
-        '-=0.6'
-      );
-    }
-
-    return () => {
-      tl.kill();
-    };
-  }, []);
+  const parallaxY = useParallaxOffset(0.08);
 
   useEffect(() => {
-    if (!hasMountedRef.current) {
-      hasMountedRef.current = true;
-      return;
-    }
-
-    const menuEl = mobileMenuRef.current;
-    const prefersReducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-
-    menuTimelineRef.current?.kill();
-    menuTimelineRef.current = null;
-
-    if (prefersReducedMotion || !menuEl) {
-      if (!mobileMenuOpen) {
-        setShouldRenderMenu(false);
-      }
-      return;
-    }
-
-    const links = Array.from(
-      menuEl.querySelectorAll<HTMLElement>('.mobile-menu-link')
-    );
-    gsap.killTweensOf([menuEl, ...links]);
-
-    if (mobileMenuOpen) {
-      gsap.set(menuEl, { transformOrigin: 'top right' });
-      const tl = gsap.timeline();
-      tl.fromTo(
-        menuEl,
-        { opacity: 0, y: -14, scale: 0.96 },
-        {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.34,
-          ease: 'power3.out',
-          clearProps: 'transform',
-        }
-      ).fromTo(
-        links,
-        { opacity: 0, y: -8 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.26,
-          stagger: 0.045,
-          ease: 'power2.out',
-          clearProps: 'transform,opacity',
-        },
-        '-=0.26'
-      );
-      menuTimelineRef.current = tl;
-    } else {
-      const tl = gsap.timeline({
-        onComplete: () => setShouldRenderMenu(false),
-      });
-      tl.to(links, {
-        opacity: 0,
-        y: -6,
-        duration: 0.15,
-        stagger: { each: 0.025, from: 'end' },
-        ease: 'power2.in',
-      }).to(
-        menuEl,
-        {
-          opacity: 0,
-          y: -10,
-          scale: 0.96,
-          duration: 0.22,
-          ease: 'power2.in',
-        },
-        '-=0.08'
-      );
-      menuTimelineRef.current = tl;
-    }
-
-    return () => {
-      menuTimelineRef.current?.kill();
-      menuTimelineRef.current = null;
-    };
-  }, [mobileMenuOpen, shouldRenderMenu]);
-
-  useEffect(() => {
-    if (!mobileMenuOpen) {
-      return;
-    }
+    if (!isMenuOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setMobileMenuOpen(false);
+      if (e.key === 'Escape') setIsMenuOpen(false);
+    };
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        navGroupRef.current &&
+        !navGroupRef.current.contains(e.target as Node)
+      ) {
+        setIsMenuOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mobileMenuOpen]);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isMenuOpen]);
 
-  const handleNavClick = (sectionId: string) => {
-    setMobileMenuOpen(false);
-    if (onNavigate) {
-      onNavigate(sectionId);
-    } else {
-      navigateToSection(sectionId);
+  useEffect(() => {
+    const checkSurfaceContrast = () => {
+      const heroEl = heroRef.current;
+      const expEl = document.querySelector('#experience');
+      const footerEl = document.querySelector('footer');
+      const probeY = 48;
+
+      const overHero = heroEl
+        ? heroEl.getBoundingClientRect().bottom > probeY
+        : true;
+      const overDarkExperience = expEl
+        ? (() => {
+            const r = expEl.getBoundingClientRect();
+            const isLightCompetition =
+              expEl.getAttribute('data-active-competition') === '1';
+            return r.top <= probeY && r.bottom > probeY && !isLightCompetition;
+          })()
+        : false;
+      const overFooter = footerEl
+        ? footerEl.getBoundingClientRect().top <= probeY
+        : false;
+
+      setIsOverLight(!overHero && !overDarkExperience && !overFooter);
+    };
+
+    checkSurfaceContrast();
+    const expEl = document.querySelector('#experience');
+    const attrObserver = expEl
+      ? new MutationObserver(checkSurfaceContrast)
+      : null;
+    if (expEl && attrObserver) {
+      attrObserver.observe(expEl, {
+        attributes: true,
+        attributeFilter: ['data-active-competition'],
+      });
     }
+
+    window.addEventListener('scroll', checkSurfaceContrast, { passive: true });
+    window.addEventListener('resize', checkSurfaceContrast);
+    return () => {
+      attrObserver?.disconnect();
+      window.removeEventListener('scroll', checkSurfaceContrast);
+      window.removeEventListener('resize', checkSurfaceContrast);
+    };
+  }, []);
+
+  const handleNavClick = (id: string) => {
+    setIsMenuOpen(false);
+    navigateToSection(id);
   };
 
-  const openBooking = onOpenBooking ?? requestBooking;
+  const handleMenuToggle = () => {
+    setIsMenuOpen((prev) => !prev);
+  };
 
   return (
-    <section
-      id="top"
-      className="relative w-full overflow-hidden bg-[#167EAD] text-white min-h-[100vh] flex flex-col justify-between"
-    >
-      {/* Background court & basketball photography with initial zoom-out */}
-      <img
-        ref={heroBgRef}
-        src={MEDIA_ASSETS.heroCourt}
-        alt="Ribbed orange basketball resting on a vivid blue outdoor court with yellow line"
-        loading="eager"
-        fetchPriority="high"
-        decoding="async"
-        referrerPolicy="no-referrer"
-        className="absolute inset-0 w-full h-full object-cover object-center -scale-x-[1.02] scale-y-[1.02]"
-      />
-      {/* Balanced contrast scrims for legibility */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/30 to-black/15"
-      />
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/40"
-      />
-
-      {/* Top Navigation Bar — delayed appearance */}
-      <div className="relative z-20 w-full max-w-[1600px] mx-auto px-5 sm:px-10 lg:px-14 xl:px-16">
-        <header ref={headerRef} className="flex items-center justify-between gap-3 sm:gap-8 pt-6 pb-5">
-          <a
-            href="#top"
-            onClick={(e) => {
-              e.preventDefault();
-              handleNavClick('top');
+    <>
+      {/* Full-width borderless frosted glass navigation bar */}
+      <div className="fixed top-0 inset-x-0 z-40 w-full pt-[max(1.5rem,env(safe-area-inset-top))] pointer-events-none">
+        <div className="site-container pointer-events-none">
+          <div
+            ref={navGroupRef}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                setIsMenuOpen(false);
+              }
             }}
-            className="font-display text-xl lg:text-2xl font-bold tracking-tight text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            className="relative w-full pointer-events-auto"
           >
-            cadence
-          </a>
+            <nav
+              ref={navRef}
+              aria-label="Primary navigation"
+              data-hero-ui="nav"
+              data-open={isMenuOpen}
+              data-surface={isOverLight ? 'light' : 'dark'}
+              className={`w-full h-14 sm:h-[62px] px-5 sm:px-8 rounded-full backdrop-blur-xl text-white flex items-center justify-between gap-4 transition-[background-color,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                isOverLight
+                  ? 'bg-[#0A0A0A]/82 shadow-[0_12px_36px_rgba(10,10,10,0.2)]'
+                  : 'bg-white/10 shadow-[0_10px_36px_rgba(0,0,0,0.28)]'
+              }`}
+            >
+              {/* Left: Cadence wordmark */}
+              <button
+                type="button"
+                onClick={() => handleNavClick('top')}
+                aria-label="Cadence Padel Club home"
+                className="press-feedback font-display text-lg sm:text-[21px] font-semibold leading-none tracking-[-0.02em] text-white whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Cadence
+              </button>
 
-          <nav
-            aria-label="Primary"
-            className="hidden md:flex items-center gap-8 ml-auto text-sm font-medium text-white/90"
-          >
-            <a
-              href="#program"
-              onClick={(e) => {
-                e.preventDefault();
-                handleNavClick('program');
-              }}
-              className="hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-            >
-              Program
-            </a>
-            <a
-              href="#features"
-              onClick={(e) => {
-                e.preventDefault();
-                handleNavClick('features');
-              }}
-              className="hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-            >
-              Product
-            </a>
-            <a
-              href="#events"
-              onClick={(e) => {
-                e.preventDefault();
-                handleNavClick('events');
-              }}
-              className="hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-            >
-              Events
-            </a>
-            <a
-              href="#about"
-              onClick={(e) => {
-                e.preventDefault();
-                handleNavClick('about');
-              }}
-              className="hover:text-white hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-            >
-              About
-            </a>
-          </nav>
+              {/* Right: Desktop horizontal nav links + Mobile menu trigger */}
+              <div className="flex items-center shrink-0">
+                <div className="hidden md:flex items-center gap-6 lg:gap-9">
+                  {NAV_ITEMS.map(({ label, id }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => handleNavClick(id)}
+                      className="press-feedback text-sm font-medium text-white/85 hover:text-white whitespace-nowrap transition-colors cursor-pointer"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => openBooking('Join the Community')}
-              className="px-4 sm:px-5 py-2.5 rounded-full bg-[#FF5400] text-white text-[11px] sm:text-xs font-semibold tracking-[0.04em] hover:bg-[#E04A00] transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              JOIN THE COMMUNITY
-            </button>
+                <button
+                  type="button"
+                  onClick={handleMenuToggle}
+                  aria-expanded={isMenuOpen}
+                  aria-controls="primary-nav-dropdown"
+                  aria-label="Menu"
+                  className="md:hidden press-feedback px-2.5 py-1.5 text-[13px] font-medium text-white/90 hover:text-white whitespace-nowrap cursor-pointer"
+                >
+                  Menu
+                </button>
+              </div>
+            </nav>
 
-            <button
-              type="button"
-              onClick={handleToggleMenu}
-              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              aria-expanded={mobileMenuOpen}
-              className="md:hidden w-10 h-10 rounded-full bg-white/15 backdrop-blur-sm text-white flex items-center justify-center hover:bg-white/25 transition-all duration-200 cursor-pointer"
+            {/* Mobile-only click dropdown */}
+            <div
+              className={`md:hidden absolute top-full inset-x-0 pt-2.5 ${
+                isMenuOpen ? 'pointer-events-auto' : 'pointer-events-none'
+              }`}
             >
-              <span
-                className={`inline-flex transition-transform duration-200 ${
-                  mobileMenuOpen ? 'rotate-90 scale-100' : 'rotate-0 scale-100'
+              <div
+                id="primary-nav-dropdown"
+                aria-hidden={!isMenuOpen}
+                className={`w-full rounded-3xl backdrop-blur-2xl p-2 origin-top will-change-[opacity,transform] transition-[opacity,transform,background-color,box-shadow] duration-[300ms] ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                  isOverLight
+                    ? 'bg-[#0A0A0A]/88 shadow-[0_18px_48px_rgba(10,10,10,0.28)]'
+                    : 'bg-[#0A0A0A]/82 shadow-[0_18px_48px_rgba(0,0,0,0.42)]'
+                } ${
+                  isMenuOpen
+                    ? 'opacity-100 scale-100 translate-y-0'
+                    : 'opacity-0 scale-95 -translate-y-2'
                 }`}
               >
-                {mobileMenuOpen ? (
-                  <X className="w-4 h-4" aria-hidden="true" />
-                ) : (
-                  <Menu className="w-4 h-4" aria-hidden="true" />
-                )}
-              </span>
-            </button>
+                <div className="flex flex-col items-stretch">
+                  {NAV_ITEMS.map(({ label, id }, index) => (
+                    <button
+                      key={id}
+                      type="button"
+                      tabIndex={isMenuOpen ? 0 : -1}
+                      onClick={() => handleNavClick(id)}
+                      style={{
+                        transitionDelay: isMenuOpen ? `${index * 28}ms` : '0ms',
+                      }}
+                      className={`press-feedback w-full text-center px-4 py-2.5 rounded-2xl text-sm font-medium text-white/85 hover:text-white hover:bg-white/10 transition-[opacity,transform,background-color,color] duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
+                        isMenuOpen
+                          ? 'opacity-100 translate-y-0'
+                          : 'opacity-0 -translate-y-1'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
-        </header>
-
-        {/* Mobile Dropdown Navigation with GSAP appear & disappear */}
-        {shouldRenderMenu && (
-          <nav
-            ref={mobileMenuRef}
-            aria-label="Mobile"
-            className="md:hidden absolute left-4 right-4 sm:left-8 sm:right-8 top-full mt-3 z-30 rounded-2xl bg-[#0B0C0E]/92 backdrop-blur-md p-4 flex flex-col gap-1 border border-white/15 shadow-xl"
-          >
-            {[
-              { label: 'Program', id: 'program' },
-              { label: 'Product', id: 'features' },
-              { label: 'Events', id: 'events' },
-              { label: 'About', id: 'about' },
-            ].map((link) => (
-              <a
-                key={link.id}
-                href={`#${link.id}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleNavClick(link.id);
-                }}
-                className="mobile-menu-link px-3 py-2.5 rounded-xl text-sm font-medium text-white hover:bg-white/10 transition-colors"
-              >
-                {link.label}
-              </a>
-            ))}
-          </nav>
-        )}
-      </div>
-
-      {/* Mid Hero Statement — delayed appearance */}
-      <div ref={heroContentRef} className="relative z-10 w-full max-w-[1600px] mx-auto px-5 sm:px-10 lg:px-14 xl:px-16 my-auto py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div className="max-w-xl">
-          <h1 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-semibold leading-[1.06] tracking-tight text-white">
-            Find Your Pace. Build Your Tribe.
-          </h1>
-          <p className="mt-4 font-display text-lg sm:text-xl font-medium text-white tracking-tight">
-            A community for every move.
-          </p>
-          <p className="mt-2.5 text-sm sm:text-base text-white/90 leading-relaxed max-w-md">
-            Discover your sport, meet like-minded people, and grow together through movement.
-          </p>
         </div>
       </div>
 
-      {/* Massive Display Wordmark across bottom — delayed appearance */}
-      <div className="relative z-10 w-full max-w-[1600px] mx-auto px-5 sm:px-10 lg:px-14 xl:px-16 pt-2 pb-6 overflow-x-clip select-none pointer-events-none">
-        <p
-          ref={heroWordmarkRef}
-          aria-hidden="true"
-          className="font-display font-bold tracking-[-0.05em] leading-[1.0] text-white text-[20vw] sm:text-[18vw] lg:text-[240px] xl:text-[292px] text-center"
-        >
-          Cadence
-        </p>
-      </div>
-    </section>
+      <section
+        id="top"
+        ref={heroRef}
+        className="relative w-full h-[100dvh] min-h-[680px] bg-[#0A0A0A] text-white overflow-hidden flex flex-col justify-end"
+      >
+        {/* Full-bleed padel action photography */}
+        <div className="absolute inset-0 overflow-hidden">
+          <img
+            src={MEDIA_ASSETS.heroPadelSunsetPro}
+            alt="Padel player leaping mid-air to hit an overhead smash on a coastal sunset glass court"
+            width={1376}
+            height={768}
+            loading="eager"
+            decoding="sync"
+            fetchPriority="high"
+            referrerPolicy="no-referrer"
+            style={{
+              transform: `translate3d(0, ${Math.min(parallaxY, 64)}px, 0) scale(1.02)`,
+            }}
+            className="w-full h-full object-cover object-[72%_28%] lg:object-[center_35%] will-change-transform"
+          />
+          <div
+            className="absolute inset-0 bg-gradient-to-r from-[#0A0A0A]/80 via-[#0A0A0A]/30 to-[#0A0A0A]/10"
+            aria-hidden="true"
+          />
+          <div
+            className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/90 via-[#0A0A0A]/12 to-[#0A0A0A]/30"
+            aria-hidden="true"
+          />
+        </div>
+
+        {/* Main Content */}
+        <div className="relative z-10 site-container pb-[max(3rem,env(safe-area-inset-bottom))] sm:pb-[max(5rem,env(safe-area-inset-bottom))]">
+          <div
+            ref={mainRef}
+            className="flex flex-col lg:flex-row lg:items-end justify-between gap-12 lg:gap-20"
+          >
+            <div className="max-w-3xl">
+              <h1
+                data-hero-ui="headline"
+                className="font-display text-[clamp(2.85rem,5.8vw,5.25rem)] font-medium leading-[0.98] tracking-[-0.04em] text-white"
+              >
+                Own the Glass
+                <br />
+                Find Your Pair
+              </h1>
+            </div>
+
+            <div className="max-w-md space-y-7 lg:text-start">
+              <p
+                data-hero-ui="copy"
+                className="text-sm sm:text-base text-white/78 leading-relaxed"
+              >
+                Twelve panoramic blue glass courts, level-matched Americano nights, and coached clinics built for effortless rallies and coastal club energy.
+              </p>
+
+              <div data-hero-ui="cta">
+                <button
+                  type="button"
+                  onClick={() =>
+                    requestBooking('First-Timer Padel Trial', 'Includes demo racket & fresh balls')
+                  }
+                  className="press-feedback group inline-flex items-center justify-between gap-6 bg-[#C7F711] hover:bg-[#D4FF2B] text-[#0A0A0A] ps-7 pe-2 py-2 rounded-full text-sm font-semibold tracking-[-0.01em] shadow-[0_12px_32px_rgba(199,247,17,0.18)] transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <span>Book a trial session</span>
+                  <span
+                    className="w-9 h-9 rounded-full bg-[#0A0A0A] text-[#C7F711] flex items-center justify-center transition-transform duration-200 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  >
+                    <ArrowRight className="w-4 h-4" />
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }

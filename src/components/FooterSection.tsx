@@ -1,213 +1,208 @@
-import { useRef } from 'react';
-import { ArrowUp, ArrowUpRight } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { MEDIA_ASSETS } from '../utils/grangerData';
-import { useSectionAppear } from '../utils/useSectionAppear';
 import { navigateToSection, requestBooking } from '../utils/siteEvents';
+import { HeadingCapsule } from './HeadingCapsule';
+import { ScrollReveal } from './MotionPrimitives';
 
-interface FooterSectionProps {
-  onNavigate?: (sectionId: string) => void;
-  onOpenBooking?: (contextLabel: string) => void;
-}
+const FOOTER_NAV = [
+  { label: 'Home', id: 'top' },
+  { label: 'About', id: 'about' },
+  { label: 'Courts', id: 'sessions' },
+  { label: 'Membership', id: 'membership' },
+  { label: 'FAQ', id: 'faq' },
+] as const;
 
-export function FooterSection({
-  onNavigate,
-  onOpenBooking,
-}: FooterSectionProps) {
-  const navigate = onNavigate ?? navigateToSection;
-  const openBooking = onOpenBooking ?? requestBooking;
-  const footerRef = useRef<HTMLElement | null>(null);
-  const clayCourtImgRef = useRef<HTMLImageElement | null>(null);
-  const miniCardLabelRef = useRef<HTMLParagraphElement | null>(null);
-  const miniCardActionRef = useRef<HTMLDivElement | null>(null);
-  const centerCopyRef = useRef<HTMLDivElement | null>(null);
-  const rightActionsRef = useRef<HTMLDivElement | null>(null);
-  const contactBarRef = useRef<HTMLDivElement | null>(null);
-  const wordmarkWrapRef = useRef<HTMLDivElement | null>(null);
+export function FooterSection() {
+  const wordmarkTextRef = useRef<SVGTextElement | null>(null);
+  const [viewBox, setViewBox] = useState('0 12 455 82');
 
-  useSectionAppear({
-    sectionRef: footerRef,
-    imageRefs: [clayCourtImgRef],
-    textRefs: [
-      miniCardLabelRef,
-      miniCardActionRef,
-      centerCopyRef,
-      rightActionsRef,
-      contactBarRef,
-      wordmarkWrapRef,
-    ],
-    start: 'top 85%',
-  });
+  useEffect(() => {
+    let active = true;
+
+    const fitWordmark = () => {
+      const textEl = wordmarkTextRef.current;
+      if (!active || !textEl) return;
+      const box = textEl.getBBox();
+      if (box.width > 0 && box.height > 0) {
+        const topY = box.y + box.height * 0.14;
+        const bottomY = 100.2;
+        setViewBox(
+          `${box.x.toFixed(2)} ${topY.toFixed(2)} ${box.width.toFixed(2)} ${(bottomY - topY).toFixed(2)}`
+        );
+      }
+    };
+
+    fitWordmark();
+    document.fonts?.ready?.then(fitWordmark);
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <footer
-      ref={footerRef}
-      className="w-full min-h-[100vh] bg-white pt-24 sm:pt-28 lg:pt-32 pb-12 border-t border-black/6 overflow-hidden flex flex-col justify-between"
+      className="relative w-full min-h-[100dvh] bg-[#0A0A0A] text-white flex flex-col justify-between gap-16 pt-24 sm:pt-28 pb-0 overflow-hidden"
     >
-      <div className="w-full max-w-[1600px] mx-auto px-5 sm:px-10 lg:px-14 xl:px-16 flex-1 flex flex-col justify-between">
-        <div>
-          {/* Top Editorial Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start pb-12">
-            {/* Mini Visual Card */}
-            <div className="lg:col-span-3">
-              <div className="relative rounded-[20px] overflow-hidden h-[200px] p-5 flex flex-col justify-between text-white">
-                <img
-                  ref={clayCourtImgRef}
-                  src={MEDIA_ASSETS.clayCourt}
-                  alt="Clay court tennis balls"
-                  loading="lazy"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  className="absolute inset-0 w-full h-full object-cover will-change-transform"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/30"
-                />
-                <p ref={miniCardLabelRef} className="relative z-10 text-[11px] font-semibold tracking-wider uppercase text-white/90">
-                  New Experience
+
+      {/* Top Closing CTA Block */}
+      <div className="relative z-10 site-container">
+        <ScrollReveal variant="clip" delayMs={0}>
+          <div className="rounded-3xl bg-[#C7F711] p-8 sm:p-12 flex flex-col lg:flex-row lg:items-end justify-between gap-10">
+            <div className="max-w-3xl space-y-3">
+              <ScrollReveal delayMs={120}>
+                <p className="text-xs font-medium text-[#0A0A0A]/65">
+                  See you on the glass
                 </p>
-                <div ref={miniCardActionRef} className="relative z-10 flex items-end justify-between gap-2">
-                  <p className="font-display text-lg font-semibold leading-tight">
-                    Explore More
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => openBooking('Explore Cadence Membership')}
-                    aria-label="Explore Cadence Membership"
-                    className="w-9 h-9 rounded-full bg-white text-[#0B0C0E] flex items-center justify-center hover:bg-[#FF5400] hover:text-white transition-colors cursor-pointer shrink-0"
-                  >
-                    <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
+              </ScrollReveal>
+              <ScrollReveal delayMs={200}>
+                <h2 className="font-display text-[clamp(2rem,3.4vw,3.15rem)] font-medium leading-[1.12] tracking-[-0.035em] text-[#0A0A0A]">
+                  Play smarter.
+                  <br />
+                  Rally{' '}
+                  <HeadingCapsule
+                    src={MEDIA_ASSETS.capsuleFooterGlass}
+                    tone="light"
+                    widthClass="w-[1.52em]"
+                    imageClassName="object-center"
+                  />{' '}
+                  harder. Belong here.
+                </h2>
+              </ScrollReveal>
             </div>
 
-            {/* Center Headline */}
-            <div ref={centerCopyRef} className="lg:col-span-5">
-              <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight leading-[1.1] text-[#0B0C0E]">
-                We’re doing everything for future wellness.
-              </h2>
-              <p className="mt-4 text-xs font-medium text-slate-500">
-                Trainer &amp; Coach Access · Priority Events · Performance Badges
-              </p>
-            </div>
-
-            {/* Right Links & Scroll-to-Top Emblem */}
-            <div ref={rightActionsRef} className="lg:col-span-4 flex items-start justify-between gap-6">
-              <div className="space-y-3 text-xs font-medium text-slate-600">
-                <a
-                  href="#program"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate('program');
-                  }}
-                  className="block hover:text-[#0B0C0E] transition-colors"
-                >
-                  Program
-                </a>
-                <a
-                  href="#features"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate('features');
-                  }}
-                  className="block hover:text-[#0B0C0E] transition-colors"
-                >
-                  Product
-                </a>
-                <a
-                  href="#events"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate('events');
-                  }}
-                  className="block hover:text-[#0B0C0E] transition-colors"
-                >
-                  Events
-                </a>
-                <a
-                  href="#about"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate('about');
-                  }}
-                  className="block hover:text-[#0B0C0E] transition-colors"
-                >
-                  About
-                </a>
-              </div>
-
-              <div className="space-y-3 text-xs font-medium text-slate-600">
-                <button
-                  type="button"
-                  onClick={() => openBooking('Connect via X')}
-                  className="flex items-center gap-1 hover:text-[#0B0C0E] transition-colors cursor-pointer"
-                >
-                  X (Twitter)
-                  <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openBooking('Connect via Instagram')}
-                  className="flex items-center gap-1 hover:text-[#0B0C0E] transition-colors cursor-pointer"
-                >
-                  Instagram
-                  <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openBooking('Connect via LinkedIn')}
-                  className="flex items-center gap-1 hover:text-[#0B0C0E] transition-colors cursor-pointer"
-                >
-                  LinkedIn
-                  <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
-                </button>
-              </div>
-
+            <ScrollReveal delayMs={280} className="flex flex-wrap items-center justify-end gap-4 shrink-0">
               <button
                 type="button"
-                onClick={() => navigate('top')}
-                aria-label="Scroll back to top"
-                className="w-14 h-14 rounded-full bg-[#FF5400] text-white flex items-center justify-center hover:bg-[#E04A00] hover:-translate-y-0.5 transition-all cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B0C0E]"
+                onClick={() =>
+                  requestBooking('Book a Padel Court', 'Welcome to Cadence Padel Club')
+                }
+                className="press-feedback group inline-flex items-center gap-3 bg-[#0A0A0A] hover:bg-[#1E1E1E] text-white ps-6 pe-2 py-2 rounded-full text-xs sm:text-[13px] font-semibold whitespace-nowrap cursor-pointer transition-colors"
               >
-                <ArrowUp className="w-5 h-5" aria-hidden="true" />
+                <span>Book a court</span>
+                <span
+                  className="w-8 h-8 rounded-full bg-[#C7F711] text-[#0A0A0A] flex items-center justify-center transition-transform duration-200 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                >
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </span>
               </button>
-            </div>
+            </ScrollReveal>
           </div>
+        </ScrollReveal>
 
-          {/* Studio Location & Contact */}
-          <div ref={contactBarRef} className="flex flex-wrap items-center justify-between gap-4 py-6 border-b border-black/10 text-xs text-slate-600">
-            <p className="font-medium text-slate-700">San Diego — California</p>
-            <a
-              href="mailto:hello@cadence.com"
-              className="font-semibold text-[#0B0C0E] hover:text-[#FF5400] transition-colors"
-            >
-              hello@cadence.com
-            </a>
-          </div>
-        </div>
-
-        <div ref={wordmarkWrapRef}>
-          {/* Giant Unclipped Wordmark */}
-          <div className="pt-4 pb-6 overflow-x-clip select-none pointer-events-none">
-            <p
-              aria-hidden="true"
-              className="font-display font-bold tracking-[-0.05em] leading-[1.0] text-[#060606] text-[20vw] sm:text-[18vw] lg:text-[240px] xl:text-[292px] text-center"
-            >
-              Cadence
+        {/* 4-column directory */}
+        <div className="pt-16 sm:pt-20 grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-row lg:justify-between gap-12 items-start">
+          <ScrollReveal delayMs={80} className="space-y-2.5">
+            <p className="text-xs font-medium text-white">
+              Visit &amp; Hours
             </p>
-          </div>
+            <p className="text-sm text-white/45 leading-relaxed">
+              San Diego Harbor Panoramic Courts
+            </p>
+            <p className="text-xs text-white/45">
+              Open daily 06:00 AM – 10:30 PM
+            </p>
+          </ScrollReveal>
 
-          {/* Bottom Legal & Copyright */}
-          <div className="mt-2 pt-6 border-t border-black/8 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
-            <div className="flex items-center gap-6">
-              <span>Privacy Policy</span>
-              <span>Terms &amp; Conditions</span>
+          <ScrollReveal delayMs={160} className="space-y-2.5">
+            <p className="text-xs font-medium text-white">
+              Directory
+            </p>
+            <div className="flex flex-col gap-2">
+              {FOOTER_NAV.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => navigateToSection(item.id)}
+                  className="text-start text-sm text-white/45 hover:text-[#C7F711] w-fit cursor-pointer transition-colors"
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
-            <span className="tabular-nums">©2026 All Rights Reserved</span>
-          </div>
+          </ScrollReveal>
+
+          <ScrollReveal delayMs={240} className="space-y-2.5">
+            <p className="text-xs font-medium text-white">
+              Social
+            </p>
+            <div className="flex flex-col gap-2">
+              <a
+                href="https://instagram.com"
+                target="_blank"
+                rel="noreferrer"
+                className="text-sm text-white/45 hover:text-[#C7F711] w-fit transition-colors"
+              >
+                Instagram
+              </a>
+              <a
+                href="https://x.com"
+                target="_blank"
+                rel="noreferrer"
+                className="text-sm text-white/45 hover:text-[#C7F711] w-fit transition-colors"
+              >
+                Twitter
+              </a>
+              <a
+                href="https://facebook.com"
+                target="_blank"
+                rel="noreferrer"
+                className="text-sm text-white/45 hover:text-[#C7F711] w-fit transition-colors"
+              >
+                Facebook
+              </a>
+              <a
+                href="https://linkedin.com"
+                target="_blank"
+                rel="noreferrer"
+                className="text-sm text-white/45 hover:text-[#C7F711] w-fit transition-colors"
+              >
+                LinkedIn
+              </a>
+            </div>
+          </ScrollReveal>
+
+          <ScrollReveal delayMs={320} className="space-y-2.5">
+            <p className="text-xs font-medium text-white">
+              Contact
+            </p>
+            <p className="text-sm text-white/45">hello@cadencepadel.com</p>
+            <button
+              type="button"
+              onClick={() => navigateToSection('faq')}
+              className="press-feedback text-xs font-medium text-white/45 hover:text-[#C7F711] underline underline-offset-4 cursor-pointer"
+            >
+              Court FAQ
+            </button>
+          </ScrollReveal>
         </div>
       </div>
+
+      {/* Bottom Monumental Edge-to-Edge Wordmark flush to bottom */}
+      <ScrollReveal delayMs={180} className="relative z-10 site-container leading-none">
+        <div className="w-full select-none leading-none" aria-label="CADENCE">
+          <svg
+            viewBox={viewBox}
+            preserveAspectRatio="xMidYMax meet"
+            className="w-full h-auto block overflow-visible drop-shadow-[0_6px_24px_rgba(0,0,0,0.55)]"
+            role="img"
+            aria-label="CADENCE"
+          >
+            <text
+              ref={wordmarkTextRef}
+              x="0"
+              y="100"
+              fill="#FFFFFF"
+              className="font-display font-bold"
+              style={{ fontSize: '100px', letterSpacing: '-0.055em' }}
+            >
+              CADENCE
+            </text>
+          </svg>
+        </div>
+      </ScrollReveal>
     </footer>
   );
 }

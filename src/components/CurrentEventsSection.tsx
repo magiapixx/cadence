@@ -1,309 +1,391 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { ArrowUpRight } from 'lucide-react';
-import {
-  CURRENT_EVENTS,
-  MEDIA_ASSETS,
-} from '../utils/grangerData';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { ArrowRight } from 'lucide-react';
 import { requestBooking } from '../utils/siteEvents';
-import type { CurrentEventItem } from '../utils/grangerData';
+import { isMotionDisabled } from '../utils/motion';
+import { useInView } from './MotionPrimitives';
 
-interface CurrentEventsSectionProps {
-  onSelectEvent?: (event: CurrentEventItem) => void;
-}
+gsap.registerPlugin(ScrollTrigger);
 
-export function CurrentEventsSection({
-  onSelectEvent,
-}: CurrentEventsSectionProps) {
-  const selectEvent = (event: CurrentEventItem) => {
-    if (onSelectEvent) {
-      onSelectEvent(event);
-      return;
-    }
+export function CurrentEventsSection() {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const panel1Ref = useRef<HTMLDivElement | null>(null);
+  const panel2Ref = useRef<HTMLDivElement | null>(null);
+  const img2Ref = useRef<HTMLImageElement | null>(null);
+  const copy1Ref = useRef<HTMLDivElement | null>(null);
+  const copy2Ref = useRef<HTMLDivElement | null>(null);
+  const activeSlideRef = useRef<0 | 1>(0);
 
-    requestBooking(
-      event.title,
-      `${event.date} · ${event.location} · ${event.spotsLeft} spots remaining`
-    );
-  };
-  const listContainerRef = useRef<HTMLDivElement | null>(null);
-  const popupRef = useRef<HTMLDivElement | null>(null);
-  const popupImageRef = useRef<HTMLImageElement | null>(null);
-
-  const quickXRef = useRef<((value: number) => gsap.core.Tween) | null>(null);
-  const quickYRef = useRef<((value: number) => gsap.core.Tween) | null>(null);
-  const quickRotateRef = useRef<((value: number) => gsap.core.Tween) | null>(null);
-  const lastClientXRef = useRef<number | null>(null);
-
-  const [hoveredEventId, setHoveredEventId] = useState<string | null>(null);
-  const [activeEvent, setActiveEvent] = useState<CurrentEventItem>(CURRENT_EVENTS[1]);
+  const [activeSlide, setActiveSlide] = useState<0 | 1>(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const { ref: stageInViewRef, inView: stageInView } = useInView({
+    threshold: 0.06,
+    rootMargin: '0px 0px -20px 0px',
+  });
 
   useEffect(() => {
-    const popupEl = popupRef.current;
-    if (!popupEl) {
+    if (isMotionDisabled()) {
+      setReducedMotion(true);
       return;
     }
 
-    const prefersReducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-
-    gsap.set(popupEl, {
-      opacity: 0,
-      scale: 0.78,
-      rotation: 6,
-      xPercent: -50,
-      yPercent: -50,
-    });
-
-    if (prefersReducedMotion) {
+    const sectionEl = sectionRef.current;
+    if (
+      !sectionEl ||
+      !panel1Ref.current ||
+      !panel2Ref.current ||
+      !img2Ref.current ||
+      !copy1Ref.current ||
+      !copy2Ref.current
+    ) {
       return;
     }
 
-    quickXRef.current = gsap.quickTo(popupEl, 'x', {
-      duration: 0.35,
-      ease: 'power3.out',
-    });
-    quickYRef.current = gsap.quickTo(popupEl, 'y', {
-      duration: 0.35,
-      ease: 'power3.out',
-    });
-    quickRotateRef.current = gsap.quickTo(popupEl, 'rotation', {
-      duration: 0.4,
-      ease: 'power2.out',
-    });
+    const ctx = gsap.context(() => {
+      gsap.set(panel1Ref.current, { scale: 1, yPercent: 0, opacity: 1 });
+      gsap.set(copy1Ref.current, { opacity: 1, y: 0 });
+      gsap.set(panel2Ref.current, { yPercent: 100 });
+      gsap.set(img2Ref.current, { scale: 1.07 });
+      gsap.set(copy2Ref.current, { opacity: 0, y: 28 });
 
-    return () => {
-      gsap.killTweensOf(popupEl);
-    };
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: sectionEl,
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 0.45,
+          invalidateOnRefresh: true,
+          onUpdate: (self) => {
+            const next: 0 | 1 = self.progress >= 0.45 ? 1 : 0;
+            if (activeSlideRef.current !== next) {
+              activeSlideRef.current = next;
+              setActiveSlide(next);
+            }
+          },
+        },
+      });
+
+      // Brief settle on Competition 1 before rising transition
+      tl.to({}, { duration: 0.06 });
+      // Competition 1 recedes softly while Competition 2 rises into frame
+      tl.to(
+        panel1Ref.current,
+        { scale: 0.94, yPercent: -6, opacity: 0.45, duration: 0.7, ease: 'none' },
+        0.06
+      );
+      tl.to(
+        copy1Ref.current,
+        { opacity: 0, y: -20, duration: 0.24, ease: 'power1.out' },
+        0.06
+      );
+      tl.to(
+        panel2Ref.current,
+        { yPercent: 0, duration: 0.7, ease: 'none' },
+        0.06
+      );
+      tl.to(
+        img2Ref.current,
+        { scale: 1, duration: 0.7, ease: 'none' },
+        0.06
+      );
+      tl.to(
+        copy2Ref.current,
+        { opacity: 1, y: 0, duration: 0.3, ease: 'power1.out' },
+        0.48
+      );
+      // Crisp hold on Competition 2 before continuing down the page
+      tl.to({}, { duration: 0.22 });
+    }, sectionRef);
+
+    return () => ctx.revert();
   }, []);
 
-  const showPopup = (event: CurrentEventItem, clientX?: number, clientY?: number) => {
-    const isChangingEvent = activeEvent.id !== event.id;
-    setHoveredEventId(event.id);
-    setActiveEvent(event);
-
-    const popupEl = popupRef.current;
-    const containerEl = listContainerRef.current;
-    if (!popupEl || !containerEl) {
-      return;
-    }
-
-    const rect = containerEl.getBoundingClientRect();
-    if (typeof clientX === 'number' && typeof clientY === 'number') {
-      const clampedX = Math.max(
-        rect.width * 0.72,
-        Math.min(rect.width * 0.81, clientX - rect.left + rect.width * 0.22)
-      );
-      const clampedY = Math.max(
-        95,
-        Math.min(rect.height - 95, clientY - rect.top)
-      );
-      quickXRef.current?.(clampedX);
-      quickYRef.current?.(clampedY);
+  const jumpToCompetition = (target: 0 | 1) => {
+    const sectionEl = sectionRef.current;
+    if (!sectionEl) return;
+    const rect = sectionEl.getBoundingClientRect();
+    const sectionTop = window.scrollY + rect.top;
+    const maxOffset = Math.max(0, sectionEl.offsetHeight - window.innerHeight);
+    const targetY = target === 0 ? sectionTop : sectionTop + maxOffset;
+    if (window.cadenceLenis) {
+      window.cadenceLenis.scrollTo(targetY);
     } else {
-      const rowEl = containerEl.querySelector<HTMLElement>(
-        `[data-event-id="${event.id}"]`
-      );
-      if (rowEl) {
-        const rowRect = rowEl.getBoundingClientRect();
-        quickXRef.current?.(rect.width * 0.75);
-        quickYRef.current?.(rowRect.top - rect.top + rowRect.height / 2);
-      }
-    }
-
-    gsap.to(popupEl, {
-      opacity: 1,
-      scale: 1,
-      duration: 0.36,
-      ease: 'back.out(1.5)',
-      overwrite: 'auto',
-    });
-
-    if (isChangingEvent && popupImageRef.current) {
-      gsap.fromTo(
-        popupImageRef.current,
-        { scale: 1.09, opacity: 0.72 },
-        { scale: 1, opacity: 1, duration: 0.32, ease: 'power2.out', overwrite: 'auto' }
-      );
+      window.scrollTo({ top: targetY, behavior: 'smooth' });
     }
   };
 
-  const handleContainerMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const containerEl = listContainerRef.current;
-    if (!containerEl || !hoveredEventId) {
-      return;
-    }
-
-    const rect = containerEl.getBoundingClientRect();
-    const rawX = e.clientX - rect.left + rect.width * 0.22;
-    const rawY = e.clientY - rect.top;
-
-    const clampedX = Math.max(rect.width * 0.72, Math.min(rect.width * 0.81, rawX));
-    const clampedY = Math.max(95, Math.min(rect.height - 95, rawY));
-
-    const prevX = lastClientXRef.current ?? e.clientX;
-    const velocityX = Math.max(-10, Math.min(10, (e.clientX - prevX) * 0.3));
-    lastClientXRef.current = e.clientX;
-
-    quickXRef.current?.(clampedX);
-    quickYRef.current?.(clampedY);
-    quickRotateRef.current?.(6 + velocityX);
-  };
-
-  const hidePopup = () => {
-    setHoveredEventId(null);
-    lastClientXRef.current = null;
-    if (!popupRef.current) {
-      return;
-    }
-    gsap.to(popupRef.current, {
-      opacity: 0,
-      scale: 0.78,
-      rotation: -2,
-      duration: 0.24,
-      ease: 'power2.in',
-      overwrite: 'auto',
-    });
-  };
-
-  return (
-    <section
-      id="events"
-      className="bg-[#060606] text-white rounded-[28px] lg:rounded-[36px] p-8 sm:p-14 lg:p-20 xl:p-24 overflow-visible"
-    >
-      {/* Top Header Row matching Active Communities copywriting */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-16 lg:mb-24">
-        <div className="lg:col-span-4">
-          <p className="text-xs font-semibold tracking-wider text-white/80 uppercase">
-            Active Communities
-          </p>
-        </div>
-
-        <h2 className="lg:col-span-8 font-display text-3xl sm:text-4xl lg:text-[42px] font-medium tracking-tight leading-[1.15] text-white">
-          Active sport{' '}
-          <span className="inline-flex align-middle mx-1 w-14 h-9 rounded-full overflow-hidden border border-white/20">
+  if (reducedMotion) {
+    return (
+      <section id="experience" className="w-full overflow-hidden">
+        {/* Competition 1 */}
+        <div className="relative w-full bg-[#0A0A0A] text-white flex flex-col justify-end lg:h-[min(100dvh,56.25vw)] lg:min-h-[680px] pb-8 sm:pb-10 lg:pb-12 overflow-hidden">
+          <div className="relative lg:absolute lg:inset-0 z-0 aspect-video lg:aspect-auto w-full overflow-hidden">
             <img
-              src={MEDIA_ASSETS.heroCourt}
-              alt="Basketball on court"
+              src="/images/padel/tournament-2027.webp"
+              alt="Padel New Season Tournament 2027 — July 18 to 20 at Padel Club"
+              width={1600}
+              height={900}
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
-              className="w-full h-full object-cover will-change-transform"
+              className="w-full h-full object-cover object-center"
             />
-          </span>{' '}
-          communities united by{' '}
-          <span className="inline-flex align-middle mx-1 w-10 h-9 rounded-full overflow-hidden border border-white/20">
-            <img
-              src={MEDIA_ASSETS.greenCourt}
-              alt="Emerald tennis court"
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover will-change-transform"
-            />
-          </span>{' '}
-          annual, triennial, and quinquennial championships.
-        </h2>
-      </div>
-
-      {/* Interactive Active Communities List with Floating GSAP Pop-up Image */}
-      <div
-        ref={listContainerRef}
-        onMouseMove={handleContainerMouseMove}
-        onMouseLeave={hidePopup}
-        className="relative"
-        data-testid="current-events-list"
-      >
-        {/* Floating GSAP Pop-Up Preview Card (Desktop) */}
-        <div
-          ref={popupRef}
-          aria-hidden="true"
-          data-testid="event-hover-popup"
-          className="hidden lg:block pointer-events-none absolute top-0 left-0 z-30 w-[260px] xl:w-[280px] h-[260px] xl:h-[280px] rounded-[24px] overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.65)] border border-white/15 bg-neutral-900 will-change-transform"
-        >
-          <img
-            ref={popupImageRef}
-            src={activeEvent.image}
-            alt={activeEvent.imageAlt}
-            loading="eager"
-            decoding="async"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-          <div className="absolute inset-x-4 bottom-4 flex items-center justify-between text-xs text-white/95">
-            <span className="font-medium truncate">{activeEvent.location}</span>
-            <span className="tabular-nums font-semibold shrink-0 ml-2">
-              {activeEvent.spotsLeft} spots
-            </span>
+            <div className="hidden lg:block absolute inset-x-0 bottom-0 h-[40%] bg-gradient-to-t from-[#0A0A0A]/90 via-[#0A0A0A]/45 to-transparent" />
+          </div>
+          <div className="relative z-10 site-container pt-6 lg:pt-0">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-12">
+              <div className="space-y-2 max-w-xl">
+                <p className="text-xs sm:text-[13px] font-medium text-white/80 tabular-nums">
+                  Jul 18–20, 2027 · Padel Club · Balanced Skill Brackets
+                </p>
+                <p className="text-[15px] sm:text-base text-white/92 leading-relaxed">
+                  Three days of summer outdoor doubles under floodlights, featuring open bracket qualifiers and championship court finals.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  requestBooking('Padel Tournament 2027', 'New Season · Jul 18–20, 2027 · Padel Club')
+                }
+                className="press-feedback group inline-flex items-center gap-3 bg-[#C7F711] hover:bg-[#D4FF2B] text-[#0A0A0A] ps-7 pe-2 py-2 rounded-full text-xs sm:text-[13px] font-semibold whitespace-nowrap shrink-0 w-fit cursor-pointer"
+              >
+                <span>Join now!</span>
+                <span className="w-8 h-8 rounded-full bg-[#0A0A0A] text-[#C7F711] flex items-center justify-center" aria-hidden="true">
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* 4 Community Rows */}
-        <ul className="divide-y divide-white/12 border-t border-b border-white/12">
-          {CURRENT_EVENTS.map((event) => {
-            const isHovered = hoveredEventId === event.id;
-            return (
-              <li key={event.id} className="py-2">
+        {/* Competition 2 */}
+        <div className="relative w-full bg-[#F2F4F7] text-[#0A0A0A] flex flex-col justify-end lg:h-[min(100dvh,56.25vw)] lg:min-h-[680px] pb-8 sm:pb-10 lg:pb-12 overflow-hidden">
+          <div className="relative lg:absolute lg:inset-0 z-0 aspect-video lg:aspect-auto w-full overflow-hidden">
+            <img
+              src="/images/padel/tournament-teen-cup.webp"
+              alt="Padel Cup Teen Edition tournament featuring sky-blue padel ball"
+              width={1344}
+              height={756}
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover object-center"
+            />
+            <div className="hidden lg:block absolute inset-x-0 bottom-0 h-[32%] bg-gradient-to-t from-[#F2F4F7]/94 via-[#F2F4F7]/65 to-transparent" />
+          </div>
+          <div className="relative z-10 site-container pt-6 lg:pt-0">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-12">
+              <div className="space-y-2 max-w-md">
+                <p className="text-xs sm:text-[13px] font-medium text-[#0A0A0A]/65 tabular-nums">
+                  Ages 13–18 · Junior Showcase · Padel Club
+                </p>
+                <p className="text-[15px] sm:text-base text-[#0A0A0A]/88 leading-relaxed">
+                  Fast-paced youth singles and doubles brackets built for rising players to compete, connect, and lift the Teen Edition cup.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  requestBooking('Padel Cup · Teen Edition', 'Ages 13–18 · Junior Showcase · Padel Club')
+                }
+                className="press-feedback group inline-flex items-center gap-3 bg-[#0088EE] hover:bg-[#0076D6] text-white ps-7 pe-2 py-2 rounded-full text-xs sm:text-[13px] font-semibold whitespace-nowrap shrink-0 w-fit cursor-pointer"
+              >
+                <span>Join Teen Cup!</span>
+                <span className="w-8 h-8 rounded-full bg-[#0A0A0A] text-white flex items-center justify-center" aria-hidden="true">
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      id="experience"
+      ref={sectionRef}
+      data-active-competition={activeSlide}
+      className="relative w-full h-[200dvh] bg-[#0A0A0A]"
+    >
+      {/* Sticky Full-Viewport ScrollTrigger Stage */}
+      <div
+        ref={stageInViewRef}
+        className="sticky top-0 w-full h-[100dvh] overflow-hidden bg-[#0A0A0A]"
+      >
+        {/* Subtle interactive progress indicator on right edge */}
+        <div
+          data-revealed={stageInView ? 'true' : 'false'}
+          style={{ transitionDelay: '320ms' }}
+          className="scroll-reveal absolute right-4 sm:right-7 top-1/2 -translate-y-1/2 z-30 flex flex-col items-center gap-2.5"
+          role="group"
+          aria-label="Competition showcase selector"
+        >
+          <button
+            type="button"
+            onClick={() => jumpToCompetition(0)}
+            aria-label="View Padel New Season Tournament 2027"
+            aria-pressed={activeSlide === 0}
+            className={`w-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+              activeSlide === 0
+                ? 'h-7 bg-[#C7F711]'
+                : 'h-2.5 bg-[#0A0A0A]/25 hover:bg-[#0A0A0A]/50'
+            }`}
+          />
+          <button
+            type="button"
+            onClick={() => jumpToCompetition(1)}
+            aria-label="View Padel Cup Teen Edition"
+            aria-pressed={activeSlide === 1}
+            className={`w-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+              activeSlide === 1
+                ? 'h-7 bg-[#0088EE]'
+                : 'h-2.5 bg-white/45 hover:bg-white/75'
+            }`}
+          />
+        </div>
+
+        {/* Showcase 01: Padel New Season Tournament 2027 */}
+        <div
+          ref={panel1Ref}
+          aria-hidden={activeSlide !== 0}
+          className={`absolute inset-0 z-10 bg-[#0A0A0A] text-white flex flex-col justify-between lg:justify-end pb-8 sm:pb-10 lg:pb-12 pt-24 lg:pt-0 overflow-hidden will-change-transform ${
+            activeSlide === 0 ? 'pointer-events-auto' : 'pointer-events-none'
+          }`}
+        >
+          <div
+            data-revealed={stageInView ? 'true' : 'false'}
+            className="scroll-reveal-clip my-auto lg:my-0 lg:absolute lg:inset-0 z-0 aspect-video lg:aspect-auto w-full overflow-hidden"
+          >
+            <img
+              src="/images/padel/tournament-2027.webp"
+              alt="Padel New Season Tournament 2027 — July 18 to 20 at Padel Club"
+              width={1600}
+              height={900}
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover object-center"
+            />
+            <div
+              className="hidden lg:block absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#0A0A0A]/35 to-transparent"
+              aria-hidden="true"
+            />
+            <div
+              className="hidden lg:block absolute inset-x-0 bottom-0 h-[40%] bg-gradient-to-t from-[#0A0A0A]/90 via-[#0A0A0A]/45 to-transparent"
+              aria-hidden="true"
+            />
+          </div>
+
+          <div ref={copy1Ref} className="relative z-10 site-container">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 lg:gap-12">
+              <div className="space-y-2 max-w-xl">
+                <p
+                  data-revealed={stageInView ? 'true' : 'false'}
+                  style={{ transitionDelay: '120ms' }}
+                  className="scroll-reveal text-xs sm:text-[13px] font-medium text-white/80 tabular-nums"
+                >
+                  Jul 18–20, 2027 · Padel Club · Balanced Skill Brackets
+                </p>
+                <p
+                  data-revealed={stageInView ? 'true' : 'false'}
+                  style={{ transitionDelay: '220ms' }}
+                  className="scroll-reveal text-[15px] sm:text-base text-white/92 leading-relaxed"
+                >
+                  Three days of summer outdoor doubles under floodlights, featuring open bracket qualifiers and championship court finals.
+                </p>
+              </div>
+
+              <div
+                data-revealed={stageInView ? 'true' : 'false'}
+                style={{ transitionDelay: '340ms' }}
+                className="scroll-reveal"
+              >
                 <button
                   type="button"
-                  data-event-id={event.id}
-                  onMouseEnter={(e) => showPopup(event, e.clientX, e.clientY)}
-                  onFocus={() => showPopup(event)}
-                  onBlur={hidePopup}
-                  onClick={() => selectEvent(event)}
-                  className={`group relative w-full text-left px-6 sm:px-8 py-6 sm:py-7 rounded-2xl flex items-center justify-between gap-6 transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5400] ${
-                    isHovered ? 'bg-[#FF5400] text-white' : 'bg-transparent text-white/90 hover:bg-[#FF5400]'
-                  }`}
+                  tabIndex={activeSlide === 0 ? 0 : -1}
+                  onClick={() =>
+                    requestBooking(
+                      'Padel Tournament 2027',
+                      'New Season · Jul 18–20, 2027 · Padel Club'
+                    )
+                  }
+                  className="press-feedback group inline-flex items-center gap-3 bg-[#C7F711] hover:bg-[#D4FF2B] text-[#0A0A0A] ps-7 pe-2 py-2 rounded-full text-xs sm:text-[13px] font-semibold shadow-[0_12px_32px_rgba(10,10,10,0.38)] whitespace-nowrap shrink-0 w-fit cursor-pointer"
                 >
-                  <div className="relative z-10 min-w-0 lg:max-w-[56%]">
-                    <span className="block font-display text-xl sm:text-2xl font-medium tracking-tight">
-                      {event.title}
-                    </span>
-                    <span
-                      className={`block text-xs mt-1 transition-colors duration-200 ${
-                        isHovered
-                          ? 'text-white/90'
-                          : 'text-white/55 group-hover:text-white/90'
-                      }`}
-                    >
-                      {event.subtitle}
-                    </span>
-
-                    {/* Sub-metadata revealed smoothly on hover/focus */}
-                    <div
-                      className={`mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs transition-all duration-200 ${
-                        isHovered
-                          ? 'opacity-100 translate-y-0 text-white/95'
-                          : 'opacity-0 -translate-y-1 h-0 overflow-hidden text-white/75'
-                      }`}
-                    >
-                      <span>{event.tags[0]}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{event.tags[1]}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{event.tags[2]}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums">{event.date}</span>
-                    </div>
-                  </div>
-
-                  {/* Right Arrow Affordance */}
+                  <span>Join now!</span>
                   <span
-                    className={`relative z-10 w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 ${
-                      isHovered
-                        ? 'bg-white text-[#FF5400] scale-105'
-                        : 'bg-transparent text-white/80 group-hover:bg-white group-hover:text-[#FF5400]'
-                    }`}
+                    className="w-8 h-8 rounded-full bg-[#0A0A0A] text-[#C7F711] flex items-center justify-center transition-transform duration-200 group-hover:translate-x-0.5"
+                    aria-hidden="true"
                   >
-                    <ArrowUpRight className="w-5 h-5" aria-hidden="true" />
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </span>
                 </button>
-              </li>
-            );
-          })}
-        </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Showcase 02: Padel Cup — Teen Edition */}
+        <div
+          ref={panel2Ref}
+          aria-hidden={activeSlide !== 1}
+          className={`absolute inset-0 z-20 bg-[#F2F4F7] text-[#0A0A0A] flex flex-col justify-between lg:justify-end pb-8 sm:pb-10 lg:pb-12 pt-24 lg:pt-0 overflow-hidden will-change-transform ${
+            activeSlide === 1 ? 'pointer-events-auto' : 'pointer-events-none'
+          }`}
+        >
+          <div className="my-auto lg:my-0 lg:absolute lg:inset-0 z-0 aspect-video lg:aspect-auto w-full overflow-hidden">
+            <img
+              ref={img2Ref}
+              src="/images/padel/tournament-teen-cup.webp"
+              alt="Padel Cup Teen Edition tournament featuring sky-blue padel ball"
+              width={1344}
+              height={756}
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover object-center will-change-transform"
+            />
+            <div
+              className="hidden lg:block absolute inset-x-0 bottom-0 h-[34%] bg-gradient-to-t from-[#F2F4F7]/95 via-[#F2F4F7]/70 to-transparent"
+              aria-hidden="true"
+            />
+          </div>
+
+          <div ref={copy2Ref} className="relative z-10 site-container">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 lg:gap-12">
+              <div className="space-y-2 max-w-md">
+                <p className="text-xs sm:text-[13px] font-medium text-[#0A0A0A]/65 tabular-nums">
+                  Ages 13–18 · Junior Showcase · Padel Club
+                </p>
+                <p className="text-[15px] sm:text-base text-[#0A0A0A]/88 leading-relaxed">
+                  Fast-paced youth singles and doubles brackets built for rising players to compete, connect, and lift the Teen Edition cup.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                tabIndex={activeSlide === 1 ? 0 : -1}
+                onClick={() =>
+                  requestBooking(
+                    'Padel Cup · Teen Edition',
+                    'Ages 13–18 · Junior Showcase · Padel Club'
+                  )
+                }
+                className="press-feedback group inline-flex items-center gap-3 bg-[#0088EE] hover:bg-[#0076D6] text-white ps-7 pe-2 py-2 rounded-full text-xs sm:text-[13px] font-semibold shadow-[0_12px_28px_rgba(0,136,238,0.28)] whitespace-nowrap shrink-0 w-fit cursor-pointer"
+              >
+                <span>Join Teen Cup!</span>
+                <span
+                  className="w-8 h-8 rounded-full bg-[#0A0A0A] text-white flex items-center justify-center transition-transform duration-200 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                >
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );

@@ -1,6 +1,8 @@
 node_modules/
 .aistudio/
 .astro/
+.playwright-cli/
+.playwright-check/
 build/
 dist/
 coverage/

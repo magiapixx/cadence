@@ -1,10 +1,11 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
+import { isMotionDisabled } from '../utils/motion';
 
 gsap.registerPlugin(ScrollTrigger);
 
-if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+if (!isMotionDisabled()) {
   const lenis = new Lenis({
     duration: 1.2,
     easing: (time) => Math.min(1, 1.001 - Math.pow(2, -10 * time)),

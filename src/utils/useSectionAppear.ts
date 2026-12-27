@@ -1,6 +1,7 @@
 import { useLayoutEffect } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { isMotionDisabled } from './motion';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -21,9 +22,7 @@ export function useSectionAppear({
     const sectionEl = sectionRef.current;
     if (!sectionEl) return;
 
-    const prefersReducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
+    const prefersReducedMotion = isMotionDisabled();
 
     const validImages = imageRefs
       .map((r) => (r && 'current' in r ? r.current : r))

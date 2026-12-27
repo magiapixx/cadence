@@ -1,4 +1,5 @@
 import type Lenis from 'lenis';
+import { isMotionDisabled } from './motion';
 
 export const BOOKING_REQUEST_EVENT = 'cadence:booking-request';
 
@@ -38,9 +39,7 @@ export function navigateToSection(sectionId: string) {
     return;
   }
 
-  const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ? 'auto'
-    : 'smooth';
+  const behavior = isMotionDisabled() ? 'auto' : 'smooth';
 
   if (sectionId === 'top') {
     window.scrollTo({ top: 0, behavior });

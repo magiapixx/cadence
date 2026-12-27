@@ -3,30 +3,26 @@ import { AboutSection } from '../components/AboutSection';
 import { BenefitSection } from '../components/BenefitSection';
 import { BookingModalIsland } from '../components/BookingModalIsland';
 import { CurrentEventsSection } from '../components/CurrentEventsSection';
+import { FaqSection } from '../components/FaqSection';
 import { FeaturesSection } from '../components/FeaturesSection';
 import { FooterSection } from '../components/FooterSection';
 import { HeroSection } from '../components/HeroSection';
-import { ProgramSection } from '../components/ProgramSection';
+import { PageLoader } from '../components/PageLoader';
 import { TestimonialsSection } from '../components/TestimonialsSection';
 import SiteLayout from '../layouts/SiteLayout.astro';
 ---
 
 <SiteLayout>
-  <main class="w-full">
+  <PageLoader client:load />
+  <main class="w-full bg-white text-[#0A0A0A]">
     <HeroSection client:load />
-
-    <div
-      class="max-w-[1600px] mx-auto px-5 sm:px-10 lg:px-14 xl:px-16 flex flex-col gap-32 sm:gap-40 lg:gap-48 py-32 sm:py-40 lg:py-48"
-    >
-      <AboutSection client:visible />
-      <FeaturesSection client:visible />
-      <ProgramSection client:visible />
-      <CurrentEventsSection client:visible />
-      <TestimonialsSection client:visible />
-      <BenefitSection client:visible />
-    </div>
-
-    <FooterSection client:visible />
+    <AboutSection client:load />
+    <FeaturesSection client:load />
+    <CurrentEventsSection client:load />
+    <TestimonialsSection client:load />
+    <BenefitSection client:load />
+    <FaqSection client:load />
+    <FooterSection client:load />
   </main>
 
   <BookingModalIsland client:load />

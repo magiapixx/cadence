@@ -1,638 +1,293 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import {
-  ArrowUpRight,
-  Bike,
-  Dumbbell,
-  Footprints,
-} from 'lucide-react';
-import {
-  ACTIVITY_CHANNELS,
-  FEATURE_PILLARS,
-  MEDIA_ASSETS,
-} from '../utils/grangerData';
-import { buildSparklinePath, resolveActivityDisplay } from '../utils/grangerState';
-import { useSectionAppear } from '../utils/useSectionAppear';
+import { useMemo, useState } from 'react';
+import { ArrowLeft, ArrowUpRight, Search } from 'lucide-react';
+import { MEDIA_ASSETS } from '../utils/grangerData';
 import { requestBooking } from '../utils/siteEvents';
+import { useSlidingCarousel } from '../utils/useSlidingCarousel';
+import { AutoPlayNextButton } from './AutoPlayNextButton';
+import { ScrollReveal, useInView } from './MotionPrimitives';
 
-interface FeaturesSectionProps {
-  onOpenBooking?: (contextLabel: string) => void;
+interface FacilityItem {
+  id: string;
+  badge: string;
+  title: string;
+  category: string;
+  highlightTag?: string;
+  image: string;
+  alt: string;
 }
 
-const PILLAR_ICONS = [Footprints, Bike, Dumbbell];
-const AUTO_PILLAR_DURATION = 4.2;
+const FACILITIES: FacilityItem[] = [
+  {
+    id: 'glass-courts',
+    badge: 'Padel Club',
+    title: 'State-of-the-Art Courts and Glass for All Players',
+    category: 'Indoor Arena',
+    image: MEDIA_ASSETS.facilityGlassIndoor,
+    alt: 'Sleek indoor panoramic glass padel courts with cobalt-blue turf and linear LED beams',
+  },
+  {
+    id: 'coaching-bay',
+    badge: 'Padel Club',
+    title: 'Top-Tier Padel Facilities for Training',
+    category: 'Coaching Lab',
+    highlightTag: 'Training bay',
+    image: MEDIA_ASSETS.gearOverhead,
+    alt: 'Carbon padel rackets and fresh yellow balls resting on blue turf',
+  },
+  {
+    id: 'floodlit-courts',
+    badge: 'Padel Club',
+    title: 'Versatile Floodlit Courts Designed for Performance',
+    category: 'Americano Arena',
+    image: MEDIA_ASSETS.facilityFloodlitNight,
+    alt: 'Doubles pairs rallying on a twilight floodlit coastal padel court',
+  },
+  {
+    id: 'coastal-terrace',
+    badge: 'Padel Club',
+    title: 'Coastal Panoramic Courts & Open-Air Lounge',
+    category: 'Harbor Terrace',
+    image: MEDIA_ASSETS.facilityCoastalLounge,
+    alt: 'Open-air stone terrace recovery lounge overlooking coastal blue glass padel courts',
+  },
+  {
+    id: 'show-arena',
+    badge: 'Padel Club',
+    title: 'Climate-Controlled Championship Show Courts',
+    category: 'Center Panoramic',
+    image: MEDIA_ASSETS.facilityShowArena,
+    alt: 'Championship center-court indoor padel stadium with tiered spectator mezzanine',
+  },
+  {
+    id: 'academy-wing',
+    badge: 'Padel Club',
+    title: 'Dedicated Pro Clinic & Match Video Studio',
+    category: 'Academy Wing',
+    image: MEDIA_ASSETS.facilityVideoLab,
+    alt: 'Padel coach reviewing match tactics on a tablet beside a player on court',
+  },
+];
 
-type ActivityChannelId = 'morning-run' | 'community-ride' | 'group-sports';
+const PAGE_SIZE = 4;
 
-interface PendingSwitchState {
-  pillarId: string;
-  channelId: ActivityChannelId;
-  preferChannelSummary: boolean;
-  includeHeader: boolean;
-}
+export function FeaturesSection() {
+  const [query, setQuery] = useState('');
+  const [isPaused, setIsPaused] = useState(false);
+  const { ref: sectionInViewRef, inView: cardsInView } = useInView();
 
-export function FeaturesSection({ onOpenBooking }: FeaturesSectionProps) {
-  const openBooking = onOpenBooking ?? requestBooking;
-  const [activeChannelId, setActiveChannelId] = useState<ActivityChannelId>('morning-run');
-  const [activePillarId, setActivePillarId] = useState<string>(FEATURE_PILLARS[0].id);
-  const [isPillarPaused, setIsPillarPaused] = useState(false);
-  const [preferChannelSummary, setPreferChannelSummary] = useState<boolean>(false);
-  const [animState, setAnimState] = useState<{ epoch: number; includeHeader: boolean }>({
-    epoch: 0,
-    includeHeader: false,
+  const filteredFacilities = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return FACILITIES;
+    return FACILITIES.filter(
+      (item) =>
+        item.title.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q) ||
+        item.badge.toLowerCase().includes(q)
+    );
+  }, [query]);
+
+  const canSlide = filteredFacilities.length > PAGE_SIZE;
+
+  const {
+    index: trackIndex,
+    animate: trackAnimate,
+    cycleKey,
+    next: handleNext,
+    prev: handlePrev,
+    handleTransitionEnd,
+  } = useSlidingCarousel({
+    itemCount: filteredFacilities.length,
+    resetKey: query.trim().toLowerCase(),
+    enabled: canSlide,
   });
 
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const hoopImgRef = useRef<HTMLImageElement | null>(null);
-  const racketImgRef = useRef<HTMLImageElement | null>(null);
-  const rightHeaderRef = useRef<HTMLDivElement | null>(null);
-  const rightCopyRef = useRef<HTMLDivElement | null>(null);
-  const racketMetaRef = useRef<HTMLDivElement | null>(null);
-  const racketContentRef = useRef<HTMLDivElement | null>(null);
-
-  const activityCardRef = useRef<HTMLDivElement | null>(null);
-  const rightPanelRef = useRef<HTMLDivElement | null>(null);
-  const linePathRef = useRef<SVGPathElement | null>(null);
-  const areaPathRef = useRef<SVGPathElement | null>(null);
-  const activityTlRef = useRef<gsap.core.Timeline | null>(null);
-  const pendingSwitchRef = useRef<PendingSwitchState | null>(null);
-  const isTransitioningOutRef = useRef<boolean>(false);
-  const isPillarHoveredRef = useRef(false);
-  const isPillarFocusedRef = useRef(false);
-
-  useSectionAppear({
-    sectionRef,
-    imageRefs: [hoopImgRef, racketImgRef],
-    textRefs: [
-      activityCardRef,
-      rightHeaderRef,
-      rightCopyRef,
-      racketMetaRef,
-      racketContentRef,
-    ],
-    start: 'top 82%',
-  });
-
-  const activeChannel =
-    ACTIVITY_CHANNELS.find((c) => c.id === activeChannelId) ?? ACTIVITY_CHANNELS[0];
-  const activePillarIndex = Math.max(
-    0,
-    FEATURE_PILLARS.findIndex((p) => p.id === activePillarId)
-  );
-  const activePillar = FEATURE_PILLARS[activePillarIndex] ?? FEATURE_PILLARS[0];
-  const ActivePillarIcon = PILLAR_ICONS[activePillarIndex % PILLAR_ICONS.length];
-
-  const activityDisplay = resolveActivityDisplay(
-    activePillar,
-    activeChannel,
-    preferChannelSummary
+  const displayItems = useMemo(
+    () => (canSlide ? [...filteredFacilities, ...filteredFacilities] : filteredFacilities),
+    [canSlide, filteredFacilities]
   );
 
-  const { linePath, areaPath, coords } = buildSparklinePath(
-    activityDisplay.points,
-    260,
-    78
-  );
-
-  useEffect(() => {
-    return () => {
-      activityTlRef.current?.kill();
-    };
-  }, []);
-
-  useLayoutEffect(() => {
-    if (animState.epoch === 0 || !activityCardRef.current) return;
-
-    const textSelector = animState.includeHeader
-      ? '[data-activity-anim="header"], [data-activity-anim="percent"], [data-activity-anim="metric"]'
-      : '[data-activity-anim="percent"], [data-activity-anim="metric"]';
-
-    const textTargets = activityCardRef.current.querySelectorAll<HTMLElement>(textSelector);
-    const chartWrap = activityCardRef.current.querySelector<HTMLElement>(
-      '[data-activity-anim="chart"]'
-    );
-    const dotEls = activityCardRef.current.querySelectorAll<SVGCircleElement>(
-      '[data-activity-dot]'
-    );
-    const pillarEls =
-      animState.includeHeader && rightPanelRef.current
-        ? rightPanelRef.current.querySelectorAll<HTMLElement>('[data-pillar-anim]')
-        : ([] as unknown as NodeListOf<HTMLElement>);
-
-    const lineEl = linePathRef.current;
-    const areaEl = areaPathRef.current;
-
-    const prefersReducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-
-    if (prefersReducedMotion) {
-      gsap.set([...textTargets, ...(chartWrap ? [chartWrap] : []), ...pillarEls], {
-        opacity: 1,
-        clearProps: 'transform',
-      });
-      if (areaEl) gsap.set(areaEl, { opacity: 1 });
-      if (dotEls.length) gsap.set(dotEls, { opacity: 1, scale: 1, clearProps: 'transform' });
-      if (lineEl) {
-        lineEl.style.strokeDasharray = '';
-        lineEl.style.strokeDashoffset = '';
-      }
-      return;
-    }
-
-    activityTlRef.current?.kill();
-    gsap.killTweensOf(
-      [...textTargets, ...(chartWrap ? [chartWrap] : []), ...pillarEls, ...dotEls, lineEl, areaEl].filter(
-        Boolean
-      )
-    );
-
-    const tl = gsap.timeline({
-      onComplete: () => {
-        gsap.set([...textTargets, ...(chartWrap ? [chartWrap] : []), ...pillarEls], {
-          clearProps: 'transform',
-        });
-        if (lineEl) {
-          lineEl.style.strokeDasharray = '';
-          lineEl.style.strokeDashoffset = '';
-        }
-        if (dotEls.length) {
-          gsap.set(dotEls, { clearProps: 'transform' });
-        }
-      },
-    });
-
-    if (textTargets.length) {
-      tl.fromTo(
-        textTargets,
-        { opacity: 0, y: 10, scale: 0.97 },
-        {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.28,
-          stagger: 0.035,
-          ease: 'power3.out',
-        },
-        0
-      );
-    }
-
-    if (pillarEls.length) {
-      tl.fromTo(
-        pillarEls,
-        { opacity: 0, y: 8 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.26,
-          stagger: 0.04,
-          ease: 'power3.out',
-        },
-        0
-      );
-    }
-
-    if (chartWrap) {
-      tl.fromTo(
-        chartWrap,
-        { opacity: 0, y: 8, scale: 0.98 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.24, ease: 'power2.out' },
-        0.04
-      );
-    }
-
-    if (lineEl) {
-      const length = lineEl.getTotalLength();
-      lineEl.style.strokeDasharray = `${length}`;
-      lineEl.style.strokeDashoffset = `${length}`;
-      tl.to(
-        lineEl,
-        { strokeDashoffset: 0, duration: 0.42, ease: 'power2.out' },
-        0.05
-      );
-    }
-
-    if (areaEl) {
-      tl.fromTo(
-        areaEl,
-        { opacity: 0 },
-        { opacity: 1, duration: 0.34, ease: 'power2.out' },
-        0.1
-      );
-    }
-
-    if (dotEls.length) {
-      tl.fromTo(
-        dotEls,
-        { opacity: 0, scale: 0, transformOrigin: '50% 50%' },
-        {
-          opacity: 1,
-          scale: 1,
-          duration: 0.22,
-          stagger: 0.032,
-          ease: 'back.out(1.7)',
-        },
-        0.08
-      );
-    }
-
-    activityTlRef.current = tl;
-  }, [animState]);
-
-  const runTransition = (next: PendingSwitchState) => {
-    pendingSwitchRef.current = next;
-
-    const prefersReducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-
-    if (prefersReducedMotion || !activityCardRef.current) {
-      pendingSwitchRef.current = null;
-      isTransitioningOutRef.current = false;
-      setActivePillarId(next.pillarId);
-      setActiveChannelId(next.channelId);
-      setPreferChannelSummary(next.preferChannelSummary);
-      return;
-    }
-
-    if (isTransitioningOutRef.current) {
-      return;
-    }
-
-    const cardSelector = next.includeHeader
-      ? '[data-activity-anim]'
-      : '[data-activity-anim="percent"], [data-activity-anim="metric"], [data-activity-anim="chart"]';
-
-    const cardTargets = activityCardRef.current.querySelectorAll<HTMLElement>(cardSelector);
-    const pillarTargets =
-      next.includeHeader && rightPanelRef.current
-        ? rightPanelRef.current.querySelectorAll<HTMLElement>('[data-pillar-anim]')
-        : ([] as unknown as NodeListOf<HTMLElement>);
-
-    const allTargets = [...cardTargets, ...pillarTargets];
-    if (!allTargets.length) {
-      pendingSwitchRef.current = null;
-      setActivePillarId(next.pillarId);
-      setActiveChannelId(next.channelId);
-      setPreferChannelSummary(next.preferChannelSummary);
-      return;
-    }
-
-    activityTlRef.current?.kill();
-    gsap.killTweensOf(allTargets);
-    isTransitioningOutRef.current = true;
-
-    const tl = gsap.timeline({
-      onComplete: () => {
-        isTransitioningOutRef.current = false;
-        const committed = pendingSwitchRef.current ?? next;
-        pendingSwitchRef.current = null;
-        setActivePillarId(committed.pillarId);
-        setActiveChannelId(committed.channelId);
-        setPreferChannelSummary(committed.preferChannelSummary);
-        setAnimState((prev) => ({
-          epoch: prev.epoch + 1,
-          includeHeader: committed.includeHeader,
-        }));
-      },
-    });
-
-    tl.to(allTargets, {
-      opacity: 0,
-      y: -8,
-      scale: 0.97,
-      duration: 0.16,
-      stagger: 0.018,
-      ease: 'power2.in',
-    });
-
-    activityTlRef.current = tl;
-  };
-
-  const handlePillarSelect = (pillarId: string) => {
-    const currentEffectivePillar = pendingSwitchRef.current?.pillarId ?? activePillarId;
-    if (pillarId === currentEffectivePillar) return;
-
-    const targetPillar =
-      FEATURE_PILLARS.find((p) => p.id === pillarId) ?? FEATURE_PILLARS[0];
-
-    runTransition({
-      pillarId,
-      channelId: targetPillar.defaultChannel,
-      preferChannelSummary: false,
-      includeHeader: true,
-    });
-  };
-
-  useEffect(() => {
-    const prefersReducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-
-    if (prefersReducedMotion || isPillarPaused) return;
-
-    const timeoutId = window.setTimeout(() => {
-      const currentIndex = FEATURE_PILLARS.findIndex(
-        (pillar) => pillar.id === activePillarId
-      );
-      const nextPillar =
-        FEATURE_PILLARS[(currentIndex + 1) % FEATURE_PILLARS.length];
-
-      if (nextPillar) {
-        runTransition({
-          pillarId: nextPillar.id,
-          channelId: nextPillar.defaultChannel,
-          preferChannelSummary: false,
-          includeHeader: true,
-        });
-      }
-    }, AUTO_PILLAR_DURATION * 1000);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [activePillarId, isPillarPaused]);
-
-  const handleChannelSelect = (nextChannelId: ActivityChannelId) => {
-    const currentEffectiveChannel = pendingSwitchRef.current?.channelId ?? activeChannelId;
-    if (nextChannelId === currentEffectiveChannel) return;
-
-    const currentEffectivePillar = pendingSwitchRef.current?.pillarId ?? activePillarId;
-    runTransition({
-      pillarId: currentEffectivePillar,
-      channelId: nextChannelId,
-      preferChannelSummary: true,
-      includeHeader: false,
-    });
+  const handleViewAll = () => {
+    setQuery('');
   };
 
   return (
     <section
-      ref={sectionRef}
-      id="features"
+      id="sessions"
+      className="w-full bg-white text-[#0A0A0A] pt-6 pb-20 sm:pb-24 lg:pb-28 overflow-x-clip"
     >
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-stretch">
-        {/* Left: Sunlit Basketball Hoop Card with Interactive Activity Tracker */}
-        <div className="lg:col-span-6 relative rounded-[28px] lg:rounded-[32px] overflow-hidden min-h-[460px] flex items-center justify-center p-6 sm:p-8">
-          <img
-            ref={hoopImgRef}
-            src={MEDIA_ASSETS.hoopSky}
-            alt="Orange basketball hoop rim against bright blue sky"
-            loading="lazy"
-            decoding="async"
-            referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-cover will-change-transform"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-b from-black/15 via-transparent to-black/30"
-          />
-
-          {/* Floating Activity Telemetry Card */}
-          <div
-            ref={activityCardRef}
-            className="relative z-10 w-full max-w-[360px] bg-white/95 backdrop-blur-md rounded-[24px] p-6 sm:p-7 shadow-lg border border-white/60 overflow-hidden"
-          >
-            <div className="flex items-center justify-between gap-3 mb-4">
-              <div
-                data-activity-anim="header"
-                className="flex items-center gap-2 text-sm font-semibold text-[#0B0C0E] min-w-0"
-              >
-                <ActivePillarIcon className="w-4 h-4 text-[#FF5400] shrink-0" aria-hidden="true" />
-                <span data-testid="activity-header-title" className="truncate">
-                  {activePillar.title}
-                </span>
-              </div>
-              <span
-                data-activity-anim="percent"
-                data-testid="activity-percent"
-                className="inline-block px-2.5 py-1 rounded-full bg-[#FF5400] text-white text-xs font-semibold tabular-nums shrink-0"
-              >
-                {activityDisplay.percentLabel}
-              </span>
-            </div>
-
-            <div data-activity-anim="metric" className="mb-1">
-              <p
-                data-testid="activity-calories"
-                className="font-display text-4xl font-bold tracking-tight text-[#0B0C0E] tabular-nums"
-              >
-                {activityDisplay.totalCalories}{' '}
-                <span className="text-base font-medium text-slate-500">Cal</span>
-              </p>
-              <p className="text-xs text-slate-500 mt-1">{activityDisplay.summary}</p>
-            </div>
-
-            {/* Interactive SVG Sparkline */}
-            <div data-activity-anim="chart" className="my-5">
-              <svg
-                viewBox="0 0 260 88"
-                className="w-full h-24 overflow-visible"
-                aria-label={`${activePillar.title} ${activeChannel.label} trend chart`}
-              >
-                <defs>
-                  <linearGradient id="activityFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#FF5400" stopOpacity="0.24" />
-                    <stop offset="100%" stopColor="#FF5400" stopOpacity="0.0" />
-                  </linearGradient>
-                </defs>
-                <path ref={areaPathRef} d={areaPath} fill="url(#activityFill)" />
-                <path
-                  ref={linePathRef}
-                  d={linePath}
-                  fill="none"
-                  stroke="#FF5400"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                />
-                {coords.map((pt, idx) => (
-                  <circle
-                    key={idx}
-                    data-activity-dot=""
-                    cx={pt.x}
-                    cy={pt.y}
-                    r={idx === coords.length - 1 ? 4.5 : 3}
-                    fill={idx === coords.length - 1 ? '#FF5400' : '#FFFFFF'}
-                    stroke="#FF5400"
-                    strokeWidth="2"
-                  />
-                ))}
-              </svg>
-            </div>
-
-            {/* 3 Clickable Activity Channel Selectors */}
-            <div className="grid grid-cols-3 gap-2 pt-4 border-t border-black/8">
-              {ACTIVITY_CHANNELS.map((channel) => {
-                const selected = channel.id === activeChannelId;
-                return (
-                  <button
-                    key={channel.id}
-                    type="button"
-                    onClick={() => handleChannelSelect(channel.id)}
-                    aria-pressed={selected}
-                    className={`rounded-xl px-2.5 py-2 text-left flex flex-col justify-between transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#FF5400] ${
-                      selected
-                        ? 'bg-[#0B0C0E] text-white'
-                        : 'hover:bg-slate-100 text-[#0B0C0E]'
-                    }`}
-                  >
-                    <p
-                      className={`text-[11px] font-medium leading-tight ${
-                        selected ? 'text-white/75' : 'text-slate-500'
-                      }`}
-                    >
-                      {channel.label}
-                    </p>
-                    <p className="font-display text-sm font-bold tabular-nums mt-1">
-                      {channel.calories}{' '}
-                      <span className="text-[10px] font-normal opacity-75">Cal</span>
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Featured Features Copy & Interactive Module Selector */}
+      <div className="site-container" ref={sectionInViewRef}>
         <div
-          ref={rightPanelRef}
-          className="lg:col-span-6 flex flex-col justify-between gap-8 py-2"
-          onMouseEnter={() => {
-            isPillarHoveredRef.current = true;
-            setIsPillarPaused(true);
-          }}
-          onMouseLeave={() => {
-            isPillarHoveredRef.current = false;
-            setIsPillarPaused(isPillarFocusedRef.current);
-          }}
-          onFocusCapture={() => {
-            isPillarFocusedRef.current = true;
-            setIsPillarPaused(true);
-          }}
-          onBlurCapture={(event) => {
-            if (
-              event.relatedTarget instanceof Node &&
-              event.currentTarget.contains(event.relatedTarget)
-            ) {
-              return;
-            }
-            isPillarFocusedRef.current = false;
-            setIsPillarPaused(isPillarHoveredRef.current);
-          }}
+          data-revealed={cardsInView ? 'true' : 'false'}
+          className="scroll-reveal rounded-[28px] bg-[#F7F8F6] p-6 sm:p-8 lg:p-10"
         >
-          <div ref={rightHeaderRef}>
-            <p className="text-xs font-semibold tracking-wide text-slate-600 mb-4">
-              COMMUNITY ACTIVITIES
-            </p>
-            <h2 className="font-display text-4xl sm:text-[42px] font-semibold tracking-tight leading-[1.1] text-[#0B0C0E]">
-              Move Together, Connect{' '}
-              <span className="inline-flex align-middle mx-1 w-14 h-9 rounded-full overflow-hidden border border-black/10">
-                <img
-                  src={MEDIA_ASSETS.heroCourt}
-                  alt="Basketball on court"
-                  loading="lazy"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover will-change-transform"
-                />
-              </span>{' '}
-              with People, and Repeat.
-            </h2>
-
-            {/* 3 Weekly Community Activity Buttons */}
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              {FEATURE_PILLARS.map((pillar, idx) => {
-                const Icon = PILLAR_ICONS[idx % PILLAR_ICONS.length];
-                const isSelected = pillar.id === activePillarId;
-                return (
-                  <button
-                    key={pillar.id}
-                    type="button"
-                    aria-label={pillar.title}
-                    aria-pressed={isSelected}
-                    onClick={() => handlePillarSelect(pillar.id)}
-                    className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5400] ${
-                      isSelected
-                        ? 'bg-[#FF5400] text-white shadow-sm'
-                        : 'bg-white text-[#0B0C0E] border border-black/8 hover:bg-slate-100'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                );
-              })}
-              <span
-                data-pillar-anim="title"
-                className="ml-2 text-xs font-semibold text-slate-700 inline-block"
-              >
-                <span className="text-slate-400 tracking-wider mr-1.5">WEEKLY ·</span>
-                {activePillar.title}
+          {/* Header Row: Pill + Title on left, Search Input + View All Pill on right */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 mb-8">
+            <ScrollReveal delayMs={80} className="flex flex-wrap items-center gap-3.5">
+              <span className="inline-flex items-center px-4 py-1.5 rounded-full bg-white text-xs font-medium text-[#0A0A0A]">
+                Facilities
               </span>
-            </div>
+              <h2 className="font-display text-[clamp(1.35rem,2vw,1.7rem)] font-medium tracking-[-0.025em] text-[#0A0A0A]">
+                Explore Our Facilities
+              </h2>
+            </ScrollReveal>
+
+            <ScrollReveal delayMs={160} className="flex flex-wrap items-center gap-3">
+              <label className="relative flex items-center bg-white rounded-full ps-4 pe-1.5 py-1.5 w-full sm:w-[250px] focus-within:bg-white transition-colors">
+                <input
+                  type="text"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                  }}
+                  placeholder="Search here..."
+                  aria-label="Search facilities"
+                  className="w-full bg-transparent text-xs sm:text-[13px] text-[#0A0A0A] placeholder:text-neutral-400 focus:outline-none pe-2"
+                />
+                <span
+                  className="w-7 h-7 rounded-full bg-neutral-100 text-neutral-600 flex items-center justify-center shrink-0"
+                  aria-hidden="true"
+                >
+                  <Search className="w-3.5 h-3.5" />
+                </span>
+              </label>
+
+              <button
+                type="button"
+                onClick={handleViewAll}
+                className="press-feedback group inline-flex items-center gap-2.5 bg-[#0A0A0A] hover:bg-[#1D1D1D] text-white ps-5 pe-1.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap cursor-pointer"
+              >
+                <span>View All</span>
+                <span
+                  className="w-7 h-7 rounded-full bg-white text-[#0A0A0A] flex items-center justify-center transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  aria-hidden="true"
+                >
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </span>
+              </button>
+            </ScrollReveal>
           </div>
 
-          <div className="pt-7 border-t border-black/10 grid grid-cols-1 sm:grid-cols-12 gap-7 items-end">
-            <div ref={rightCopyRef} className="sm:col-span-6 flex flex-col justify-between gap-7">
-              <div>
-                <p
-                  data-pillar-anim="subtitle"
-                  className="text-lg font-medium text-[#0B0C0E] leading-snug"
-                >
-                  {activePillar.subtitle}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => openBooking('Activity Tracking Early Access')}
-                  aria-label="Explore More activity tracking"
-                  className="w-16 h-16 rounded-full bg-[#FF5400] text-white flex items-center justify-center hover:bg-[#E04A00] hover:scale-105 transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B0C0E]"
-                >
-                  <ArrowUpRight className="w-6 h-6" aria-hidden="true" />
-                </button>
-                <span className="text-xs font-semibold tracking-wide text-[#0B0C0E]">
-                  Explore More
-                </span>
-              </div>
-            </div>
-
-            <div className="sm:col-span-6">
-              <div className="relative rounded-[22px] overflow-hidden h-[220px] bg-slate-900 text-white p-5 flex flex-col justify-between">
-                <img
-                  ref={racketImgRef}
-                  src={MEDIA_ASSETS.racketSky}
-                  alt="Tennis racket strings against clear sky"
-                  loading="lazy"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  className="absolute inset-0 w-full h-full object-cover will-change-transform"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/25 to-black/80"
-                />
-                <div ref={racketMetaRef} className="relative z-10 flex items-center justify-between text-xs font-semibold text-white">
-                  <span>Season 2026</span>
-                  <span>Mood Boost</span>
-                </div>
-                <div ref={racketContentRef} className="relative z-10 flex items-end justify-between gap-2">
-                  <div>
-                    <p className="text-[11px] text-white/85">Next Release</p>
-                    <p className="font-display text-base font-semibold">
-                      Coming Soon
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => openBooking('Season 2026 Waitlist')}
-                    className="px-3.5 py-1.5 rounded-full bg-white text-[#0B0C0E] text-xs font-semibold hover:bg-[#FF5400] hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          {/* 4-Column Portrait Facility Cards Sliding Track */}
+          {displayItems.length > 0 ? (
+            <div
+              className="overflow-hidden -mx-2.5"
+              onMouseEnter={() => setIsPaused(true)}
+              onMouseLeave={() => setIsPaused(false)}
+            >
+              <div
+                onTransitionEnd={handleTransitionEnd}
+                style={{
+                  transform: canSlide
+                    ? `translate3d(calc(-1 * ${trackIndex} * var(--step)), 0, 0)`
+                    : 'translate3d(0, 0, 0)',
+                }}
+                className={`flex [--step:100%] sm:[--step:50%] lg:[--step:25%] will-change-transform ${
+                  trackAnimate
+                    ? 'transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]'
+                    : ''
+                }`}
+              >
+                {displayItems.map((item, idx) => (
+                  <div
+                    key={`${item.id}-${idx}`}
+                    data-revealed={cardsInView ? 'true' : 'false'}
+                    style={{ transitionDelay: `${160 + Math.min(idx, 3) * 100}ms` }}
+                    className="scroll-reveal-clip w-full sm:w-1/2 lg:w-1/4 shrink-0 px-2.5"
                   >
-                    View More
-                  </button>
-                </div>
+                    <article className="group relative aspect-[3/4] rounded-[22px] overflow-hidden bg-neutral-900">
+                      <img
+                        src={item.image}
+                        alt={item.alt}
+                        width={720}
+                        height={964}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+                      />
+                      <div
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/25"
+                        aria-hidden="true"
+                      />
+
+                      {/* Top-Right Frosted Pill */}
+                      <span className="absolute top-4 right-4 inline-flex items-center px-3.5 py-1 rounded-full bg-black/35 backdrop-blur-md text-[11px] font-medium text-white">
+                        {item.badge}
+                      </span>
+
+                      {/* Bottom Content Area */}
+                      <div className="absolute inset-x-4 bottom-4 flex flex-col gap-3">
+                        {item.highlightTag && (
+                          <div className="flex items-center justify-between gap-2 pb-1">
+                            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/25 backdrop-blur-md text-[11px] font-medium text-white">
+                              {item.highlightTag}
+                            </span>
+                          </div>
+                        )}
+
+                        <div className="flex items-end justify-between gap-3">
+                          <h3 className="text-[15px] font-medium leading-snug text-white max-w-[78%]">
+                            {item.title}
+                          </h3>
+
+                          <button
+                            type="button"
+                            onClick={() => requestBooking(item.title, item.category)}
+                            aria-label={`Book ${item.category}`}
+                            className="press-feedback w-9 h-9 rounded-full bg-[#0A0A0A] hover:bg-[#C7F711] text-white hover:text-[#0A0A0A] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                          >
+                            <ArrowUpRight className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  </div>
+                ))}
               </div>
             </div>
+          ) : (
+            <div className="py-16 text-center space-y-3">
+              <p className="text-sm text-neutral-600">
+                No facilities matched &ldquo;{query}&rdquo;.
+              </p>
+              <button
+                type="button"
+                onClick={handleViewAll}
+                className="press-feedback text-xs font-medium text-[#0A0A0A] underline underline-offset-4 cursor-pointer"
+              >
+                Show all facilities
+              </button>
+            </div>
+          )}
+
+          {/* Bottom Bar: Prev/Next Arrows on left, Supporting Note on right */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mt-8">
+            <ScrollReveal delayMs={240} className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handlePrev}
+                disabled={!canSlide}
+                aria-label="Previous facilities"
+                className="press-feedback w-11 h-11 rounded-full hover:bg-neutral-200 disabled:opacity-40 bg-white text-[#0A0A0A] flex items-center justify-center cursor-pointer transition-colors"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+              <AutoPlayNextButton
+                onClick={handleNext}
+                onAutoAdvance={handleNext}
+                cycleKey={cycleKey}
+                paused={isPaused}
+                disabled={!canSlide}
+                ariaLabel="Next facilities"
+                arrowColorClass="text-white"
+              />
+            </ScrollReveal>
+
+            <ScrollReveal delayMs={320}>
+              <p className="text-xs sm:text-[13px] leading-relaxed text-[#0A0A0A]/75 sm:text-right max-w-md">
+                Reserve a court for individual practice, team sessions, or
+                personalized coaching to elevate your performance.
+              </p>
+            </ScrollReveal>
           </div>
         </div>
       </div>
